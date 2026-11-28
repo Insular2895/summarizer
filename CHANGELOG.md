@@ -24,6 +24,18 @@
 - JSON schemas and a local-only golden-set manifest for dangerous quantitative OCR cases.
 
 ### Changed
+- The Transcript logo opens Home. Its YouTube form sits above a preview with the video thumbnail
+  on the left, aligned to the full height of the fiche on the right. The analysis result updates
+  that card in place. Home has a tighter top margin on desktop.
+- Browser Back and Forward navigate between Home, Review, and History. Review resumes at the
+  current card with its saved decisions.
+- Review shows the playlist name and reports the status during analysis. The two-column card keeps
+  its thumbnail, detail link and decision row fixed while long text scrolls inside the card.
+  The thumbnail duration badge and the leading icon on the detail link were removed from Review.
+- Geist now applies across the web interface, including form controls and reading details.
+- The reading view starts with the video title and a floating active tab. The Espace de travail
+  panel aligns with the title area and contains the close icon with a blue hover state and a 44 px
+  hit area. The question and both AI actions sit below the scrolling note and replies.
 - Review now ends after the final decision instead of looping, and History separates the active
   session from completed exports. Removing a History receipt never deletes source or export files.
 - Per-video Notes now persist locally in the prototype and travel with Markdown ZIP, PDF and private
@@ -37,5 +49,6 @@
   technical evidence by default.
 
 ### Fixed
+- Home now shows a visible keyboard focus indicator and French guidance for empty or malformed URLs.
 - Figure references in prose no longer create duplicate evidence elements.
 - Invalid or schema-drifting Gemini JSON is rejected, preserved, and repaired at most once.

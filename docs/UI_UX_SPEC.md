@@ -49,11 +49,13 @@ fidélité responsive, ses états et sa motion restent à valider sur un prototy
 
 La navigation principale contient exactement trois destinations :
 
-1. **Home** : soumettre une source et suivre son démarrage ;
+1. **Home** : soumettre une source et suivre son démarrage, via le logo **Transcript** sur ordinateur et mobile ;
 2. **Review** : examiner progressivement les vidéos prêtes et décider ;
 3. **History** : retrouver la session active et un historique léger des traitements terminés.
 
-La fiche vidéo est un détail de Review, pas une quatrième destination principale.
+Le menu affiche **Review** et **History**. La fiche vidéo est un détail de Review.
+Les commandes Précédent et Suivant du navigateur parcourent ces trois écrans, y compris le geste
+Retour du trackpad. Review reprend à la carte en cours avec ses décisions enregistrées.
 
 ## 4. Home
 
@@ -69,7 +71,8 @@ La fiche vidéo est un détail de Review, pas une quatrième destination princip
 
 - La source créée et son état courant sont visibles.
 - La progression est issue d'un contrat structuré, jamais de logs ou de `stdout` parsés.
-- Dès qu'une première vidéo passe à `READY`, l'utilisateur peut ouvrir Review.
+- Dès la création du traitement, **Ouvrir Review** permet de suivre la préparation de la première
+  fiche. Celle-ci apparaît dans Review dès qu'elle passe à `READY`.
 - Une erreur sur une vidéo de playlist ne transforme pas automatiquement toute la source en échec.
 
 ## 5. Review
@@ -86,17 +89,18 @@ La composition de référence de la carte est donnée par la maquette **Fluid Kn
 Les champs exacts, les limites de contenu et les états responsive doivent encore être validés pendant
 la phase de prototype. Aucun champ décoratif supplémentaire ne doit être considéré comme figé.
 
-Un test desktop réversible réunit actuellement miniature, résumé et inspecteur dans une surface
-unique. L'inspecteur rend visibles, sans ouvrir la fiche :
+Le nom et le statut de la playlist introduisent une carte unique. Sur grand écran, la miniature
+remplit la colonne gauche et la zone de lecture occupe la droite. Sur mobile, la miniature passe
+au-dessus du texte. Une fiche longue défile dans la zone de lecture et le bouton d'ouverture reste
+fixé au bas de la carte. Cette zone affiche également les éléments suivants.
 
 - **À retenir**, avec les apprentissages essentiels de la vidéo ;
 - **Actions possibles**, avec les actions concrètes extraites de la section homonyme du résumé long.
   Ce bloc ne contient pas les commandes de Review. Si la fiche ne fournit aucune action explicite,
   l'interface le signale sans en inventer.
 
-La progression existante `x sur y` et son pourcentage reste inchangée. Tablette et mobile conservent
-leur composition responsive précédente pendant l'évaluation du test. La variante desktop précédente
-reste accessible avec `?reviewLayout=legacy` ; ce mécanisme de comparaison ne change aucune donnée.
+La position `x sur y` et son pourcentage utilisent la playlist active. La composition historique
+reste accessible avec `?reviewLayout=legacy` et partage la même session Review.
 
 ### Décisions
 
@@ -151,8 +155,8 @@ La fiche donne accès aux trois contenus de la même vidéo :
 
 Sur desktop et tablette, le résumé ou transcript occupe la colonne de lecture et la Note reste
 visible dans un panneau latéral persistant afin de faciliter le copier-coller. Sur mobile, ce même
-panneau devient une bottom sheet **Note & IA**. Ces trois contenus restent clairement reliés à une
-seule vidéo.
+panneau s’ouvre en bas via **Espace de travail**. La question et les actions IA sont regroupées
+en pied de panneau. Ces trois contenus restent clairement reliés à une seule vidéo.
 
 ### Résumé
 
@@ -165,7 +169,8 @@ seule vidéo.
 - Une seule Note existe par vidéo.
 - Elle accepte du texte libre et des extraits du transcript.
 - Un extrait ajouté conserve son texte et son timestamp.
-- L'état de sauvegarde doit être compréhensible : en cours, enregistré ou à resynchroniser.
+- La Note se sauvegarde au fil de la saisie. Le panneau signale quand la sauvegarde reste sur
+  l’appareil.
 - Une ancienne réponse réseau ne peut jamais écraser une version plus récente.
 - La Note est incluse avec la vidéo dans les exports ZIP Markdown, PDF et Maxi Brain.
 

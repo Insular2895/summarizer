@@ -4,7 +4,7 @@ import JSZip from "jszip";
 
 async function openNotePanel(page, testInfo) {
   if (testInfo.project.name === "mobile") {
-    await page.getByRole("button", { name: /Note & IA/ }).click();
+    await page.getByRole("button", { name: "Espace de travail", exact: true }).click();
   }
   await expect(page.getByRole("textbox", { name: "Note personnelle" })).toBeVisible();
 }
@@ -123,28 +123,30 @@ test("reduced motion freezes the ambient background", async ({ page }, testInfo)
   await expect(page.locator(".ambient-ribbon-secondary")).toBeHidden();
 });
 
-test("desktop Review uses the reversible integrated card while preserving current progress", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop", "The integrated card experiment applies to the wide desktop layout.");
+test("desktop Review puts the full-height thumbnail and reading area in one card", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "The two-column layout is measured on desktop.");
   const reviewPage = page.getByTestId("review-page");
   const reviewCard = page.getByTestId("active-review-card");
   const decisionRow = page.locator(".decision-row");
   const cardBox = await page.locator(".desktop-card-deck").boundingBox();
-  const contextPanel = await page.locator(".context-panel").boundingBox();
+  const thumbnailBox = await reviewCard.locator(".thumbnail-button").boundingBox();
+  const reading = reviewCard.getByRole("region", { name: "Résumé, points clés et actions" });
+  const readingBox = await reading.boundingBox();
   const decisionBox = await decisionRow.boundingBox();
 
   await expect(reviewPage).toHaveAttribute("data-review-layout", "integrated-card");
   await expect(page.locator(".page-progress > span")).toHaveText(/^\d+ sur \d+$/);
   await expect(page.locator(".page-progress strong")).toHaveText(/^\d+%$/);
   expect(cardBox).not.toBeNull();
-  expect(contextPanel).not.toBeNull();
+  expect(thumbnailBox).not.toBeNull();
+  expect(readingBox).not.toBeNull();
   expect(decisionBox).not.toBeNull();
-  expect(Math.abs(cardBox.y - contextPanel.y)).toBeLessThan(1);
-  expect(Math.abs(cardBox.height - contextPanel.height)).toBeLessThan(1);
+  expect(Math.abs(cardBox.height - thumbnailBox.height)).toBeLessThan(2.1);
+  expect(thumbnailBox.x + thumbnailBox.width).toBeLessThan(readingBox.x);
   expect(decisionBox.y).toBeGreaterThanOrEqual(cardBox.y + cardBox.height + 13);
-  await expect(page.locator(".panel-heading > svg")).toHaveCount(2);
-  await expect(page.getByRole("heading", { name: "Actions possibles" })).toBeVisible();
-  await expect(page.locator(".source-actions-panel")).toBeVisible();
-  await expect(page.locator(".source-actions-panel .shortcut-list")).toHaveCount(0);
+  await expect(reading.locator(".panel-heading > svg")).toHaveCount(2);
+  await expect(reading.getByRole("heading", { name: "Actions possibles" })).toBeVisible();
+  await expect(reviewCard).toHaveCSS("border-radius", "12px");
   const keepMaterial = await page.getByRole("button", { name: "Garder", exact: true }).evaluate((button) => {
     const style = getComputedStyle(button);
     return { background: style.backgroundImage, blur: style.backdropFilter, radius: style.borderRadius, shadow: style.boxShadow };
@@ -154,20 +156,65 @@ test("desktop Review uses the reversible integrated card while preserving curren
   expect(keepMaterial.blur).toContain("blur(26px)");
   expect(keepMaterial.radius).toBe("10px");
   expect(keepMaterial.shadow).not.toBe("none");
-  const inspectorSurface = await page.locator(".context-panel section").first().evaluate((panel) => {
-    const style = getComputedStyle(panel);
-    return { background: style.backgroundImage, blur: style.backdropFilter, shadow: style.boxShadow };
-  });
-  expect(inspectorSurface.background).toBe("none");
-  expect(inspectorSurface.blur).toBe("none");
-  expect(inspectorSurface.shadow).toBe("none");
-  const reviewCardSurface = await reviewCard.evaluate((card) => {
-    const style = getComputedStyle(card);
-    return { background: style.backgroundImage, blur: style.backdropFilter, shadow: style.boxShadow };
-  });
-  expect(reviewCardSurface.background).toBe("none");
-  expect(reviewCardSurface.blur).toBe("none");
-  expect(reviewCardSurface.shadow).toBe("none");
+});
+
+test("the first playlist opens Review while preparing and scrolls long cards inside the reading area", async ({ page }) => {
+  const job = {
+    id: "first-review-playlist",
+    title: "Les bases du design produit",
+    url: "https://www.youtube.com/playlist?list=first-review-playlist",
+    status: "running",
+    total: 18,
+  };
+  const video = {
+    id: "first-review-video",
+    title: "Construire une hiérarchie visuelle",
+    url: "https://www.youtube.com/watch?v=first-review-video",
+    source: "YouTube",
+    duration: "12:48",
+    thumbnail: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+    summary: "Identifie le titre, le contenu essentiel et le point d’entrée. ".repeat(18),
+    points: Array.from({ length: 12 }, (_, index) => `Point clé ${index + 1} pour rendre une fiche lisible.`),
+    actions: ["Repérer l’action principale avant d’ajuster la mise en page."],
+    fullSummary: "## Hiérarchie visuelle\n\nLa fiche complète de démonstration.",
+  };
+  await page.route("**/api/youtube/jobs", (route) => route.fulfill({ status: 202, json: { ...job, cards: [] } }));
+  await page.route(`**/api/youtube/jobs/${job.id}`, (route) => route.fulfill({ json: { ...job, cards: [video] } }));
+  await page.route(`**/api/review-sessions/${job.id}`, (route) => route.fulfill({ status: 404, json: {} }));
+
+  await page.getByRole("button", { name: "Transcript, accueil" }).click();
+  await page.getByRole("textbox", { name: "URL YouTube" }).fill(job.url);
+  await page.getByRole("button", { name: "Analyser" }).click();
+  await page.getByRole("button", { name: "Ouvrir Review" }).click();
+  const waiting = page.getByTestId("waiting-page");
+  await expect(waiting.getByRole("heading", { name: job.title })).toBeVisible();
+  await expect(waiting.getByText("Préparation de la première fiche")).toBeVisible();
+  await expect(page.locator(".sidebar-progress strong")).toHaveText("0 / 18");
+
+  const review = page.getByTestId("review-page");
+  await expect(review.getByText("Première fiche prête · Analyse en cours")).toBeVisible({ timeout: 9_000 });
+  await expect(review.getByText("1 sur 18", { exact: true })).toBeVisible();
+  const card = review.getByTestId("active-review-card");
+  const reading = card.getByRole("region", { name: "Résumé, points clés et actions" });
+  const open = card.getByRole("button", { name: "Ouvrir la fiche", exact: true });
+  await expect(card.getByRole("heading", { name: video.title, level: 2 })).toBeVisible();
+  await expect(card.locator(".duration")).toHaveCount(0);
+  await expect(open.locator("svg")).toHaveCount(1);
+  await expect(open).toHaveCSS("font-family", /Geist Variable/);
+  await expect(reading).toHaveCSS("overflow-y", "auto");
+
+  await reading.focus();
+  const measureCard = () => card.evaluate((element) => ({
+    cardHeight: element.clientHeight,
+    footerTop: element.querySelector(".detail-link").getBoundingClientRect().top - element.getBoundingClientRect().top,
+  }));
+  const before = await measureCard();
+  await page.keyboard.press("End");
+  await expect.poll(() => reading.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  expect(await measureCard()).toEqual(before);
+  await expect(reading.getByText(video.actions[0])).toBeInViewport();
+  await open.click();
+  await expect(page.getByRole("dialog").getByRole("heading", { name: video.title })).toBeVisible();
 });
 
 test("Review shows source actions from the video sheet without opening it", async ({ page }) => {
@@ -199,25 +246,12 @@ test("the Review experiment can return to the legacy desktop composition without
 
 test("restrained glass geometry is shared across secondary screens", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "The shared desktop material system is covered once.");
-  await page.getByRole("button", { name: "Home" }).first().click();
-  const analyzeStyle = await page.getByRole("button", { name: "Analyser" }).evaluate((button) => {
-    const style = getComputedStyle(button);
-    return { background: style.backgroundImage, blur: style.backdropFilter, radius: style.borderRadius, shadow: style.boxShadow };
-  });
-  expect(analyzeStyle.background).toContain("linear-gradient");
-  expect(analyzeStyle.background).toContain("radial-gradient");
-  expect(analyzeStyle.blur).toContain("blur(18px)");
-  expect(analyzeStyle.radius).toBe("10px");
-  expect(analyzeStyle.shadow).not.toBe("none");
-
-  const formStyle = await page.locator(".source-form").evaluate((form) => {
-    const style = getComputedStyle(form);
-    return { background: style.backgroundImage, blur: style.backdropFilter, radius: style.borderRadius };
-  });
-  expect(formStyle.background).toContain("linear-gradient");
-  expect(formStyle.background).toContain("radial-gradient");
-  expect(formStyle.blur).toContain("blur(24px)");
-  expect(formStyle.radius).toBe("12px");
+  await page.getByRole("button", { name: "Transcript, accueil", exact: true }).click();
+  const analyze = page.getByRole("button", { name: "Analyser" });
+  await expect(analyze).toHaveCSS("background-color", "rgb(9, 105, 218)");
+  await expect(analyze).toHaveCSS("border-radius", "10px");
+  await expect(page.locator(".source-input-wrap")).toHaveCSS("border-radius", "8px");
+  await expect(page.getByRole("region", { name: "Aperçu d’une fiche" })).toHaveCSS("border-radius", "12px");
 
   await page.getByRole("button", { name: "Clés API" }).click();
   const dialog = page.getByRole("dialog", { name: "Clés API" });
@@ -503,7 +537,7 @@ test("an intentional swipe in the open sheet keeps or discards and advances", as
   const card = page.getByTestId("active-review-card");
   await page.keyboard.press("Enter");
   let dialog = page.getByRole("dialog");
-  let header = dialog.locator(":scope .reading-dialog-scroll > header");
+  let header = dialog.locator(".reading-header");
   let box = await header.boundingBox();
   expect(box).not.toBeNull();
 
@@ -519,7 +553,7 @@ test("an intentional swipe in the open sheet keeps or discards and advances", as
   await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press("Enter");
   dialog = page.getByRole("dialog");
-  header = dialog.locator(":scope .reading-dialog-scroll > header");
+  header = dialog.locator(".reading-header");
   box = await header.boundingBox();
   expect(box).not.toBeNull();
 
@@ -633,18 +667,36 @@ test("swipe starts from summary text and Note controls across the whole open car
 
 test("detail dialog keeps a persistent note beside the long summary and transcript", async ({ page }, testInfo) => {
   await page.getByRole("button", { name: "Ouvrir la fiche", exact: true }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(page.getByRole("tabpanel")).toContainText("Données locales requises");
-  await expect(page.getByRole("tabpanel")).toContainText("Confidentialité locale");
-  await expect(page.getByRole("tabpanel")).toContainText("src/generated/playlist32.example.json");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const tabs = dialog.getByRole("tablist", { name: "Contenu de la vidéo" });
+  await expect(tabs).toHaveCSS("border-bottom-width", "0px");
+  await expect(tabs.getByRole("tab", { name: "Résumé complet" })).toHaveCSS("border-bottom-width", "0px");
+  const close = dialog.getByRole("button", { name: "Fermer", exact: true });
+  await expect(close).toHaveCSS("width", "44px");
+  await expect(close).toHaveCSS("height", "44px");
+  await expect(close).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const summary = dialog.getByRole("tabpanel", { name: "Résumé complet" });
+  await expect(summary).toContainText("Données locales requises");
+  await expect(summary).toContainText("Confidentialité locale");
+  await expect(summary).not.toContainText("src/generated/playlist32.example.json");
+  await expect(summary).not.toContainText("Sélectionne un passage pour l'approfondir avec l'IA.");
+  await expect(dialog.getByText("Fiche vidéo", { exact: true })).toHaveCount(0);
   await openNotePanel(page, testInfo);
-  const notePanel = page.getByLabel("Note et approfondissement IA");
-  await expect(notePanel.locator(".save-state-icon")).toBeVisible();
-  await expect(notePanel.locator(".ai-divider-label svg")).toBeVisible();
-  await expect(notePanel.locator(".gemini-empty-mark .gemini-brand-icon")).toBeVisible();
+  const notePanel = dialog.getByRole("complementary", { name: "Espace de travail" });
+  if (testInfo.project.name !== "mobile") {
+    await expect(notePanel.getByRole("button", { name: "Fermer", exact: true })).toBeVisible();
+    await close.hover({ position: { x: 6, y: 6 } });
+    await expect(close).toHaveCSS("color", "rgb(9, 105, 218)");
+  }
+  await expect(notePanel.getByRole("heading", { name: "Espace de travail" })).toHaveCSS("color", "rgb(24, 25, 27)");
+  await expect(notePanel.getByText("Note & IA", { exact: true })).toHaveCount(0);
+  await expect(notePanel.getByText("Conversation IA", { exact: true })).toHaveCount(0);
+  await expect(notePanel.locator(".conversation-empty .gemini-brand-icon")).toBeVisible();
   await expect(notePanel.getByRole("button", { name: /Gemini/ }).locator(".gemini-brand-icon")).toBeVisible();
+  await expect(notePanel.getByRole("button", { name: "Copier et ouvrir ChatGPT" })).toBeInViewport();
   await page.getByRole("textbox", { name: "Note personnelle" }).fill("Note persistante pour cette vidéo");
-  await expect(page.getByText("Enregistré automatiquement")).toBeVisible();
+  await expect(notePanel.getByText("Enregistré automatiquement", { exact: true })).toHaveCount(0);
   if (testInfo.project.name === "desktop") {
     await expect.poll(async () => {
       const response = await page.request.get("/api/review-sessions/playlist-32");
@@ -653,12 +705,12 @@ test("detail dialog keeps a persistent note beside the long summary and transcri
     }).toBe("Note persistante pour cette vidéo");
   }
   if (testInfo.project.name === "mobile") {
-    await page.getByRole("button", { name: "Fermer la Note" }).click();
+    await page.getByRole("button", { name: "Fermer l’espace de travail" }).click();
   }
   await page.getByRole("tab", { name: "Transcript" }).click();
   await expect(page.getByRole("tabpanel")).toContainText("transcript canonique local");
   await expect(page.getByRole("link", { name: "Ouvrir la vidéo source" })).toHaveAttribute("href", "https://www.youtube.com/");
-  await page.getByRole("button", { name: "Fermer" }).click();
+  await close.click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await page.getByRole("button", { name: "Ouvrir la fiche", exact: true }).click();
   await openNotePanel(page, testInfo);
@@ -758,13 +810,149 @@ test("a Gemini quota error opens the API key recovery popup", async ({ page }, t
   await expect(page.getByRole("dialog", { name: "Clés API" })).toContainText("quota Gemini courant est atteint");
 });
 
-test("Home form and History navigation remain usable", async ({ page }) => {
-  await page.getByRole("button", { name: "Home" }).first().click();
+test("the Transcript logo opens Home and the form and History remain usable", async ({ page }) => {
+  const homeBrand = page.getByRole("button", { name: "Transcript, accueil", exact: true });
+  await expect(page.getByRole("button", { name: "Home", exact: true })).toHaveCount(0);
+  await homeBrand.click();
+  await expect(homeBrand).toHaveAttribute("aria-current", "page");
   await page.getByLabel("URL YouTube").fill("https://youtube.com/playlist?list=demo");
   await page.getByRole("button", { name: "Analyser" }).click();
   await expect(page.getByText("Playlist prête")).toBeVisible();
   await page.getByRole("button", { name: "History" }).first().click();
   await expect(page.getByTestId("history-page")).toBeVisible();
+  await homeBrand.focus();
+  await homeBrand.press("Enter");
+  await expect(page.getByTestId("home-page")).toBeVisible();
+  await expect(homeBrand).toHaveAttribute("aria-current", "page");
+});
+
+test("browser Back and Forward restore pages and preserve Review progress", async ({ page }) => {
+  await page.goto("/?view=home&reviewLayout=legacy");
+  const home = page.getByTestId("home-page");
+  const field = home.getByRole("textbox", { name: "URL YouTube" });
+  const draft = "https://www.youtube.com/watch?v=review-history";
+  await field.fill(draft);
+  const review = page.getByRole("button", { name: "Review", exact: true });
+  await review.click();
+  await expect(page).toHaveURL(/\/\?reviewLayout=legacy$/);
+  await expect(page.getByTestId("review-page")).toHaveAttribute("data-review-layout", "legacy");
+
+  const cardTitle = page.getByTestId("active-review-card").getByRole("heading");
+  await expect(cardTitle).toHaveText("Carte de démonstration 1");
+  const backShortcutAllowed = await page.evaluate(() => document.body.dispatchEvent(new KeyboardEvent("keydown", {
+    key: "ArrowLeft", altKey: true, bubbles: true, cancelable: true,
+  })));
+  expect(backShortcutAllowed).toBe(true);
+  await page.getByRole("button", { name: "Garder", exact: true }).click();
+  await expect(cardTitle).toHaveText("Carte de démonstration 2");
+  await review.click();
+  await page.getByRole("button", { name: "Ouvrir la fiche", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+
+  await page.goBack();
+  await expect(home).toBeVisible();
+  await expect(field).toHaveValue(draft);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.goForward();
+  await expect(review).toHaveAttribute("aria-current", "page");
+  await expect(cardTitle).toHaveText("Carte de démonstration 2");
+  await expect(page.getByRole("button", { name: "Annuler", exact: true })).toBeEnabled();
+
+  const history = page.getByRole("button", { name: "History", exact: true });
+  await history.click();
+  await expect(page.getByTestId("history-page")).toBeVisible();
+  await review.click();
+  await expect(cardTitle).toHaveText("Carte de démonstration 2");
+  await page.goBack();
+  await expect(page.getByTestId("history-page")).toBeVisible();
+  await page.reload();
+  await expect(history).toHaveAttribute("aria-current", "page");
+});
+
+test("Home previews the analyzed video's thumbnail and guides URL entry", async ({ page }) => {
+  async function expectAlignedMedia(preview, media) {
+    const [contentBox, mediaBox] = await Promise.all([
+      preview.locator(".home-preview-content").boundingBox(),
+      media.boundingBox(),
+    ]);
+    expect(mediaBox.x + mediaBox.width).toBeLessThan(contentBox.x);
+    expect(mediaBox.y).toBeCloseTo(contentBox.y, 0);
+    expect(mediaBox.height).toBeCloseTo(contentBox.height, 0);
+  }
+
+  const thumbnail = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  const video = {
+    id: "home-preview-video",
+    title: "Premier résultat de l’analyse",
+    url: "https://www.youtube.com/watch?v=home-preview-video",
+    thumbnail,
+    summary: "Un résumé pour la fiche de test.",
+    points: ["Lire d’abord les points clés."],
+    actions: ["Noter la prochaine action."],
+    fullSummary: "Un résumé pour la fiche de test.",
+  };
+  await page.route("**/api/youtube/jobs", async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({
+      status: 202,
+      json: { id: "home-preview-job", url: video.url, status: "completed", total: 1, cards: [video] },
+    });
+  });
+
+  await page.getByRole("button", { name: "Transcript, accueil", exact: true }).click();
+  const homeUrl = page.url();
+  const home = page.getByTestId("home-page");
+  const preview = home.getByRole("region", { name: "Aperçu d’une fiche" });
+  const field = home.getByRole("textbox", { name: "URL YouTube" });
+  const analyze = home.getByRole("button", { name: "Analyser" });
+  const unavailable = preview.getByRole("img", { name: "Miniature YouTube indisponible" });
+  await expect(unavailable).toBeVisible();
+  await expectAlignedMedia(preview, unavailable);
+
+  const [introBox, previewBox] = await Promise.all([
+    home.locator(".home-intro").boundingBox(),
+    preview.boundingBox(),
+  ]);
+  expect(previewBox.y).toBeGreaterThan(introBox.y + introBox.height);
+
+  await analyze.click();
+  const alert = home.getByRole("alert");
+  await expect(alert).toHaveText("Colle un lien YouTube pour lancer l’analyse.");
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(home.locator(".source-input-wrap")).toHaveCSS("outline-width", "2px");
+
+  await field.fill("lien incomplet");
+  await analyze.click();
+  await expect(alert).toContainText("Saisis une adresse complète");
+  await field.fill(video.url);
+  await expect(alert).toHaveCount(0);
+  await analyze.click();
+
+  await expect(page).toHaveURL(homeUrl);
+  await expect(home.getByRole("heading", { level: 1 })).toBeVisible();
+  const result = home.getByRole("region", { name: "Résultat de l’analyse" });
+  const title = result.getByRole("heading", { name: video.title });
+  await expect(title).toBeVisible();
+  await expect(result.getByText(video.actions[0])).toBeVisible();
+  const previewImage = result.getByRole("img", { name: `Miniature YouTube de ${video.title}` });
+  await expect(previewImage).toHaveAttribute("src", thumbnail);
+  await expect.poll(() => previewImage.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
+  await expectAlignedMedia(result, previewImage);
+  await expect(previewImage).toHaveCSS("object-fit", "cover");
+  await expect(result.getByRole("button")).toHaveCount(0);
+
+  await home.getByRole("button", { name: "Ouvrir Review" }).click();
+  const card = page.getByTestId("active-review-card");
+  await expect(card.getByRole("button", { name: `Ouvrir la fiche de ${video.title}` })).toBeVisible();
+  await expect(card.getByRole("img", { name: `Miniature YouTube de ${video.title}` })).toHaveAttribute("src", thumbnail);
+  await page.goBack();
+  await expect(page).toHaveURL(homeUrl);
+  await expect(field).toHaveValue(video.url);
+  await expect(home.getByRole("img", { name: `Miniature YouTube de ${video.title}` })).toBeVisible();
 });
 
 test("a different playlist starts a fresh review after the previous one is archived", async ({ page }, testInfo) => {

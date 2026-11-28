@@ -20,7 +20,6 @@ import {
   FileIcon,
   FileTextIcon,
   GearIcon,
-  HomeIcon,
   InfoCircledIcon,
   LockClosedIcon,
   LightningBoltIcon,
@@ -41,11 +40,13 @@ import {
   useTransform,
 } from "motion/react";
 import { SiGooglegemini, SiYoutube } from "react-icons/si";
+import homePearlRibbon from "./assets/summariz-home-pearl-ribbon.webp";
 import pearlRibbonsBackground from "./assets/summariz-pearl-ribbons.webp";
 import playlist32 from "./generated/playlist32.json";
 
 const INITIAL_PLAYLIST = {
   id: "playlist-32",
+  name: "Playlist 32",
   title: "Playlist 32 — Synthèses YouTube",
   sourceLabel: `${playlist32.length} résumé${playlist32.length > 1 ? "s" : ""} structuré${playlist32.length > 1 ? "s" : ""}`,
   videos: playlist32,
@@ -54,13 +55,11 @@ const INITIAL_PLAYLIST = {
 };
 
 const navigation = [
-  { id: "home", label: "Home", icon: HomeIcon },
   { id: "review", label: "Review", icon: CardStackIcon },
   { id: "history", label: "History", icon: ClockIcon },
 ];
 
-// Experimental Review surface selected on 2026-11-15. The query flag keeps the comparison
-// reversible without changing review state, gestures or persistence.
+// The legacy query flag exposes the earlier Review layout with the same session.
 const REVIEW_LAYOUT_VARIANT = typeof window !== "undefined"
   && new URLSearchParams(window.location.search).get("reviewLayout") === "legacy"
   ? "legacy"
@@ -69,6 +68,11 @@ const REVIEW_LAYOUT_VARIANT = typeof window !== "undefined"
 const HISTORY_STORAGE_KEY = "fluid-knowledge-history";
 const ACTIVE_JOB_STORAGE_KEY = "fluid-knowledge-active-youtube-job";
 const EMPTY_DEEP_DIVES = [];
+
+function sectionFromUrl() {
+  const view = new URLSearchParams(window.location.search).get("view");
+  return view === "home" || view === "history" ? view : "review";
+}
 
 function storageKeysFor(playlistId) {
   const legacy = playlistId === "playlist-32";
@@ -194,7 +198,7 @@ function markdownToPlainText(markdown) {
 
 export function App() {
   const initialDecisions = loadDecisions(INITIAL_PLAYLIST.id, INITIAL_PLAYLIST.videos);
-  const [section, setSection] = useState("review");
+  const [section, setSection] = useState(sectionFromUrl);
   const [currentPlaylist, setCurrentPlaylist] = useState(INITIAL_PLAYLIST);
   const [decisions, setDecisions] = useState(initialDecisions);
   const [videoIndex, setVideoIndex] = useState(() => {
@@ -244,8 +248,13 @@ export function App() {
   const reviewComplete = videos.length > 0 && decidedCount === videos.length && !playlistProcessing;
   const waitingForCards = videos.length === 0 || (decidedCount === videos.length && playlistProcessing && !reviewingSavedCards);
   const activeVideo = videoIndex < videos.length ? videos[videoIndex] : null;
-  const currentPosition = reviewComplete ? totalVideos : Math.min(videoIndex + 1, Math.max(totalVideos, 1));
-  const progressPercent = reviewComplete ? 100 : Math.round((currentPosition / Math.max(totalVideos, 1)) * 100);
+  const newSourcePreview = sourceJob?.id && sourceJob.id !== playlist.id ? sourceJob.cards?.[0] : null;
+  const homePreview = newSourcePreview ?? activeVideo ?? videos[0];
+  const lightRibbon = section === "home"
+    || (section === "review" && REVIEW_LAYOUT_VARIANT === "integrated-card" && !reviewComplete && !finalized);
+  const backgroundRibbon = lightRibbon ? homePearlRibbon : pearlRibbonsBackground;
+  const currentPosition = reviewComplete ? totalVideos : activeVideo ? videoIndex + 1 : decidedCount;
+  const progressPercent = totalVideos ? Math.round((currentPosition / totalVideos) * 100) : 0;
   const activeHistoryEntry = finalized ? null : {
     id: `active-${playlist.id}`,
     sourceTitle: playlist.title,
@@ -263,6 +272,27 @@ export function App() {
   const selectedHistory = selectedHistoryId === activeHistoryEntry?.id
     ? activeHistoryEntry
     : historyEntries.find((entry) => entry.id === selectedHistoryId) ?? null;
+
+  const showSection = useCallback((nextSection) => {
+    setSection(nextSection);
+    setDetailOpen(false);
+    setSelectedHistoryId(null);
+  }, []);
+
+  const navigateTo = useCallback((nextSection) => {
+    if (nextSection === sectionFromUrl()) return;
+    const url = new URL(window.location.href);
+    if (nextSection === "review") url.searchParams.delete("view");
+    else url.searchParams.set("view", nextSection);
+    window.history.pushState(null, "", url);
+    showSection(nextSection);
+  }, [showSection]);
+
+  useEffect(() => {
+    const restoreSection = () => showSection(sectionFromUrl());
+    window.addEventListener("popstate", restoreSection);
+    return () => window.removeEventListener("popstate", restoreSection);
+  }, [showSection]);
 
   useEffect(() => saveStoredValue(storageKeysFor(playlist.id).decisions, decisions), [decisions, playlist.id]);
   useEffect(() => saveStoredValue(storageKeysFor(playlist.id).decisionMap, decisionMapFor(videos, decisions)), [decisions, playlist.id, videos]);
@@ -357,12 +387,14 @@ export function App() {
 
   const playlistFromJob = useCallback((job) => {
     const cards = Array.isArray(job?.cards) ? job.cards : [];
-    const rawTitle = job?.title && job.title !== "Playlist YouTube" ? job.title : "YouTube";
+    const name = job.title || "Playlist YouTube";
+    const rawTitle = name === "Playlist YouTube" ? "YouTube" : name;
     const displayTitle = /^playlist\b/i.test(rawTitle)
       ? `${rawTitle} — Synthèses YouTube`
       : `Playlist ${rawTitle} — Synthèses YouTube`;
     return {
       id: job.id,
+      name,
       title: displayTitle,
       sourceLabel: job.total
         ? `${cards.length} résumé${cards.length > 1 ? "s" : ""} prêt${cards.length > 1 ? "s" : ""} sur ${job.total}`
@@ -439,14 +471,16 @@ export function App() {
     setReviewingSavedCards(false);
     setExportState({ status: "idle", message: "" });
     setDetailOpen(false);
-    if (navigate) setSection("review");
+    if (navigate) navigateTo("review");
 
     fetch(`/api/review-sessions/${encodeURIComponent(job.id)}`, { headers: { accept: "application/json" } })
       .then((response) => response.ok ? response.json() : null)
       .then((session) => {
         if (!session || activePlaylistIdRef.current !== job.id) return;
+        const latestPlaylist = currentPlaylistRef.current;
+        const sessionVideos = latestPlaylist.id === job.id ? latestPlaylist.videos : nextPlaylist.videos;
         const restoredDecisions = restoreDecisions(
-          nextPlaylist.videos,
+          sessionVideos,
           session.decisions,
           session.decisionByVideoId,
         );
@@ -455,8 +489,8 @@ export function App() {
         setDeepDives(session.deepDives && typeof session.deepDives === "object" ? session.deepDives : {});
         setFinalized(Boolean(session.finalized));
         const firstPendingIndex = restoredDecisions.findIndex((decision) => !decision);
-        const fallbackIndex = firstPendingIndex < 0 ? nextPlaylist.videos.length : firstPendingIndex;
-        setVideoIndex(Number.isInteger(session.currentIndex) && session.currentIndex >= 0 && session.currentIndex <= nextPlaylist.videos.length
+        const fallbackIndex = firstPendingIndex < 0 ? sessionVideos.length : firstPendingIndex;
+        setVideoIndex(Number.isInteger(session.currentIndex) && session.currentIndex >= 0 && session.currentIndex <= sessionVideos.length
           ? session.currentIndex
           : fallbackIndex);
       })
@@ -464,7 +498,7 @@ export function App() {
       .finally(() => {
         if (activePlaylistIdRef.current === job.id) setSessionHydrated(true);
       });
-  }, [playlistFromJob]);
+  }, [navigateTo, playlistFromJob]);
 
   useEffect(() => {
     const jobId = readStoredValue(ACTIVE_JOB_STORAGE_KEY, "");
@@ -489,14 +523,18 @@ export function App() {
 
   useEffect(() => {
     if (!sourceJob?.id || !["queued", "running", "paused_quota"].includes(sourceJob.status)) return undefined;
+    let cancelled = false;
     const poll = () => {
       fetch(`/api/youtube/jobs/${encodeURIComponent(sourceJob.id)}`, { headers: { accept: "application/json" } })
         .then((response) => response.ok ? response.json() : null)
-        .then((job) => { if (job) applyJobUpdate(job); })
+        .then((job) => { if (!cancelled && job) applyJobUpdate(job); })
         .catch(() => {});
     };
     const timer = window.setInterval(poll, 5_000);
-    return () => window.clearInterval(timer);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, [applyJobUpdate, sourceJob?.id, sourceJob?.status]);
 
   const returnCard = useCallback(() => {
@@ -510,7 +548,7 @@ export function App() {
   }, [reducedMotion, x]);
 
   const decide = useCallback(async (decision, options = {}) => {
-    if (!activeVideo || isDeciding || reviewComplete || finalized) return;
+    if (!activeVideo || !sessionHydrated || isDeciding || reviewComplete || finalized) return;
     setIsDeciding(true);
     const direction = decision === "keep" ? 1 : -1;
 
@@ -536,7 +574,7 @@ export function App() {
     if (nextIndex >= videos.length && playlistProcessing) setReviewingSavedCards(false);
     x.set(0);
     setIsDeciding(false);
-  }, [activeVideo, finalized, isDeciding, playlistProcessing, reducedMotion, reviewComplete, videoIndex, videos.length, x]);
+  }, [activeVideo, finalized, isDeciding, playlistProcessing, reducedMotion, reviewComplete, sessionHydrated, videoIndex, videos.length, x]);
 
   const undo = useCallback(() => {
     if (!lastDecision || isDeciding) return;
@@ -575,6 +613,14 @@ export function App() {
       if (interactiveTarget) return;
       if (detailOpen) return;
 
+      if (event.altKey || event.metaKey || event.ctrlKey) {
+        if (!event.altKey && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+          event.preventDefault();
+          undo();
+        }
+        return;
+      }
+
       if (event.key === "Enter") {
         event.preventDefault();
         setDetailTab("summary");
@@ -588,9 +634,6 @@ export function App() {
       } else if (event.key === "ArrowLeft") {
         event.preventDefault();
         void decide("discard");
-      } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
-        event.preventDefault();
-        undo();
       }
     };
 
@@ -616,10 +659,10 @@ export function App() {
     setHistoryEntries((current) => [entry, ...current.filter((item) => item.id !== entry.id)]);
     setFinalized(true);
     setExportState({ status: "success", message: `Export confirmé vers ${destination}.` });
+    navigateTo("history");
     setSelectedHistoryId(entry.id);
-    setSection("history");
     setAnnouncement(`Playlist terminée et exportée vers ${destination}`);
-  }, [decisions, discardedCount, keptCount, playlist.failed, playlist.title, totalVideos, videos]);
+  }, [decisions, discardedCount, keptCount, navigateTo, playlist.failed, playlist.title, totalVideos, videos]);
 
   const exportSelection = useCallback(async (format) => {
     if (!reviewComplete || exportState.status === "exporting") return;
@@ -735,16 +778,15 @@ export function App() {
     setAnnouncement("Entrée retirée de l'historique. Les fichiers exportés restent intacts.");
   }, []);
 
-  const submitSource = async (event) => {
-    event.preventDefault();
-    if (!sourceUrl.trim()) return;
+  const submitSource = async (url) => {
+    setSourceJob(null);
     setSourceState("processing");
     setSourceError("");
     try {
       const response = await fetch("/api/youtube/jobs", {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ url: sourceUrl.trim() }),
+        body: JSON.stringify({ url }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || "La playlist ne peut pas être analysée.");
@@ -755,20 +797,22 @@ export function App() {
     }
   };
 
+  function openHome() {
+    navigateTo("home");
+    window.scrollTo(0, 0);
+  }
+
   return (
     <div className="app-shell">
-      <div ref={ambientBackgroundRef} className="ambient-background" aria-hidden="true">
-        <img className="ambient-ribbon ambient-ribbon-primary" src={pearlRibbonsBackground} alt="" decoding="async" fetchPriority="low" draggable="false" />
-        <img className="ambient-ribbon ambient-ribbon-secondary" src={pearlRibbonsBackground} alt="" decoding="async" fetchPriority="low" draggable="false" />
+      <div ref={ambientBackgroundRef} className="ambient-background" data-light-ribbon={lightRibbon} aria-hidden="true">
+        <img className="ambient-ribbon ambient-ribbon-primary" src={backgroundRibbon} alt="" decoding="async" fetchPriority="low" draggable="false" />
+        <img className="ambient-ribbon ambient-ribbon-secondary" src={backgroundRibbon} alt="" decoding="async" fetchPriority="low" draggable="false" />
       </div>
       <aside className="sidebar" aria-label="Navigation principale">
-        <div className="brand-lockup">
-          <span className="brand-mark"><VideoIcon aria-hidden="true" /></span>
-          <div><strong>Transcript</strong><span>Fluid Knowledge</span></div>
-        </div>
+        <HomeBrand onClick={openHome} current={section === "home"} />
         <nav className="sidebar-nav">
           {navigation.map(({ id, label, icon: Icon }) => (
-            <button key={id} type="button" aria-label={label} data-active={section === id} onClick={() => setSection(id)}>
+            <button key={id} type="button" aria-label={label} aria-current={section === id ? "page" : undefined} data-active={section === id} onClick={() => navigateTo(id)}>
               <Icon width="20" height="20" aria-hidden="true" />
               <span>{label}</span>
             </button>
@@ -779,17 +823,17 @@ export function App() {
           <span>Clés API</span>
         </button>
         <div className="sidebar-progress">
-          <div className="progress-copy"><span>{finalized ? "Playlist archivée" : playlist.jobStatus === "paused_quota" ? "Playlist en pause" : "Playlist active"}</span><strong>{currentPosition} / {totalVideos}</strong></div>
+          <div className="progress-copy">
+            <span>{finalized ? "Playlist archivée" : playlist.jobStatus === "paused_quota" ? "Playlist en pause" : "Playlist active"}</span>
+            {totalVideos ? <strong>{currentPosition} / {totalVideos}</strong> : null}
+          </div>
           <div className="progress-track"><span style={{ width: `${progressPercent}%` }} /></div>
           <p>{playlist.title}</p>
         </div>
       </aside>
 
       <header className="compact-header">
-        <div className="brand-lockup">
-          <span className="brand-mark"><VideoIcon aria-hidden="true" /></span>
-          <div><strong>Transcript</strong><span>Fluid Knowledge</span></div>
-        </div>
+        <HomeBrand onClick={openHome} current={section === "home"} />
         <button className="icon-button" type="button" aria-label="Clés API" onClick={() => setApiKeySettings({ open: true, reason: "settings" })}>
           <GearIcon width="21" height="21" />
         </button>
@@ -798,7 +842,7 @@ export function App() {
       <main className="workspace">
         {section === "review" ? (
           finalized ? (
-            <FinalizedWorkspace onHistory={() => setSection("history")} onHome={() => setSection("home")} />
+            <FinalizedWorkspace onHistory={() => navigateTo("history")} onHome={openHome} />
           ) : reviewComplete ? (
             <CompletionWorkspace
               keptCount={keptCount}
@@ -814,7 +858,8 @@ export function App() {
               playlist={playlist}
               readyCount={videos.length}
               decidedCount={decidedCount}
-              onHome={() => setSection("home")}
+              sourceError={sourceError}
+              onHome={openHome}
               onOpenApiKeys={() => setApiKeySettings({ open: true, reason: "quota" })}
               onReadCards={() => { setVideoIndex(0); setReviewingSavedCards(true); }}
             />
@@ -826,8 +871,7 @@ export function App() {
               hasSavedNote={Boolean(notes[activeVideo.id]?.trim())}
               hasSavedDeepDive={Boolean(deepDives[activeVideo.id]?.length)}
               totalVideos={totalVideos}
-              playlistTitle={playlist.title}
-              sourceLabel={playlist.sourceLabel}
+              playlist={playlist}
               progressPercent={progressPercent}
               x={x}
               rotate={rotate}
@@ -835,7 +879,7 @@ export function App() {
               keepTintOpacity={keepTintOpacity}
               discardTintOpacity={discardTintOpacity}
               reducedMotion={reducedMotion}
-              isDeciding={isDeciding}
+              isDeciding={isDeciding || !sessionHydrated}
               lastDecision={lastDecision}
               onDragEnd={handleDragEnd}
               onDecide={decide}
@@ -846,12 +890,23 @@ export function App() {
         ) : section === "home" ? (
           <HomeWorkspace
             sourceUrl={sourceUrl}
-            setSourceUrl={setSourceUrl}
+            onSourceChange={(url) => {
+              setSourceUrl(url);
+              if (sourceState === "error") {
+                setSourceState("idle");
+                setSourceError("");
+              }
+            }}
             sourceState={sourceState}
             sourceJob={sourceJob}
             sourceError={sourceError}
+            previewVideo={homePreview}
+            isAnalysisResult={Boolean(newSourcePreview)}
             onSubmit={submitSource}
-            onReview={() => { if (sourceJob) activateJob(sourceJob); }}
+            onReview={() => {
+              if (sourceJob?.id === playlist.id) navigateTo("review");
+              else if (sourceJob) activateJob(sourceJob);
+            }}
             onOpenApiKeys={() => setApiKeySettings({ open: true, reason: "quota" })}
           />
         ) : (
@@ -859,14 +914,14 @@ export function App() {
             activeEntry={activeHistoryEntry}
             entries={historyEntries}
             onOpen={setSelectedHistoryId}
-            onReview={() => setSection("review")}
+            onReview={() => navigateTo("review")}
           />
         )}
       </main>
 
       <nav className="bottom-nav" aria-label="Navigation principale mobile">
         {navigation.map(({ id, label, icon: Icon }) => (
-          <button key={id} type="button" aria-label={label} data-active={section === id} onClick={() => setSection(id)}>
+          <button key={id} type="button" aria-label={label} aria-current={section === id ? "page" : undefined} data-active={section === id} onClick={() => navigateTo(id)}>
             <Icon width="22" height="22" aria-hidden="true" />
             <span>{label}</span>
           </button>
@@ -905,7 +960,7 @@ export function App() {
         <HistoryDetailDialog
           entry={selectedHistory}
           onClose={() => setSelectedHistoryId(null)}
-          onReview={() => { setSelectedHistoryId(null); setSection("review"); }}
+          onReview={() => navigateTo("review")}
           onDelete={deleteHistoryEntry}
         />
       ) : null}
@@ -934,6 +989,35 @@ export function App() {
   );
 }
 
+function ReviewHeading({ playlist, position, totalVideos, progressPercent }) {
+  const legacy = REVIEW_LAYOUT_VARIANT === "legacy";
+  let status = playlist.jobStatus === "completed" ? null : playlist.sourceLabel;
+  if (playlist.jobStatus === "queued" || playlist.jobStatus === "running") {
+    status = "Analyse en cours";
+    const readyCount = playlist.videos.length;
+    if (readyCount) {
+      const readyLabel = readyCount === 1 ? "Première fiche prête" : `${readyCount} fiches prêtes`;
+      status = `${readyLabel} · ${status}`;
+    }
+    if (playlist.currentBatch && playlist.totalBatches > 1) {
+      status += ` · Lot ${playlist.currentBatch}/${playlist.totalBatches}`;
+    }
+  } else if (playlist.jobStatus === "paused_quota") {
+    status = "Analyse en pause · quota API";
+  }
+
+  return (
+    <header className={legacy ? "page-heading" : "page-heading review-heading"}>
+      <div>
+        {legacy ? <p className="eyebrow">{playlist.sourceLabel} · {playlist.title}</p> : null}
+        <h1>{legacy ? "Review" : playlist.name}</h1>
+        {legacy || status ? <p role="status">{legacy ? "Examine chaque vidéo dès qu’elle est prête." : status}</p> : null}
+      </div>
+      {position ? <div className="page-progress"><span>{position} sur {totalVideos}</span><strong>{progressPercent}%</strong></div> : null}
+    </header>
+  );
+}
+
 function ReviewWorkspace({
   activeVideo,
   videoIndex,
@@ -941,8 +1025,7 @@ function ReviewWorkspace({
   hasSavedNote,
   hasSavedDeepDive,
   totalVideos,
-  playlistTitle,
-  sourceLabel,
+  playlist,
   progressPercent,
   x,
   rotate,
@@ -958,9 +1041,26 @@ function ReviewWorkspace({
   onOpenDetail,
 }) {
   const blockThumbnailOpen = useRef(false);
+  const legacy = REVIEW_LAYOUT_VARIANT === "legacy";
   const sourceActions = Array.isArray(activeVideo.actions)
     ? activeVideo.actions.filter((action) => typeof action === "string" && action.trim()).slice(0, 3)
     : [];
+  const contextPanel = (
+    <aside className="context-panel" aria-label="Contexte de la vidéo">
+      <section>
+        <div className="panel-heading"><BookmarkIcon aria-hidden="true" /><h3>À retenir</h3></div>
+        <ul>{activeVideo.points.map((point, index) => <li key={index}>{point}</li>)}</ul>
+      </section>
+      <section className="source-actions-panel">
+        <div className="panel-heading"><LightningBoltIcon aria-hidden="true" /><h3>Actions possibles</h3></div>
+        {sourceActions.length ? (
+          <ul className="source-action-list">{sourceActions.map((action, index) => <li key={index}>{action}</li>)}</ul>
+        ) : (
+          <p className="empty-source-actions">Aucune action explicite dans cette fiche.</p>
+        )}
+      </section>
+    </aside>
+  );
 
   const handleCardDragEnd = (event, info) => {
     onDragEnd(event, info);
@@ -984,14 +1084,7 @@ function ReviewWorkspace({
 
   return (
     <div className="review-page" data-testid="review-page" data-review-layout={REVIEW_LAYOUT_VARIANT}>
-      <header className="page-heading">
-        <div>
-          <p className="eyebrow">{sourceLabel} · {playlistTitle}</p>
-          <h1>Review</h1>
-          <p>Examine chaque vidéo dès qu'elle est prête.</p>
-        </div>
-        <div className="page-progress"><span>{videoIndex + 1} sur {totalVideos}</span><strong>{progressPercent}%</strong></div>
-      </header>
+      <ReviewHeading playlist={playlist} position={videoIndex + 1} totalVideos={totalVideos} progressPercent={progressPercent} />
 
       <div className="review-layout">
         <section className="review-column" aria-label="Vidéo à examiner">
@@ -1001,7 +1094,7 @@ function ReviewWorkspace({
               key={activeVideo.id}
               className="desktop-review-card active-card"
               data-testid="active-review-card"
-              drag="x"
+              drag={isDeciding ? false : "x"}
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.42}
               dragMomentum={false}
@@ -1017,21 +1110,28 @@ function ReviewWorkspace({
               whileTap={reducedMotion ? undefined : { scale: 0.994 }}
               aria-label={`${activeVideo.title}. Glisser à droite pour garder, à gauche pour écarter.`}
             >
-              <VideoThumbnail video={activeVideo} onOpen={openDetailFromThumbnail} />
+              <VideoThumbnail video={activeVideo} onOpen={openDetailFromThumbnail} showDuration={false} />
               <div className="card-copy">
-                <div className="source-line"><SiYoutube className="source-logo" aria-hidden="true" /><span>{activeVideo.source}</span></div>
-                {activeDecision || hasSavedNote || hasSavedDeepDive ? (
-                  <div className="review-memory" aria-label="Mémoire sauvegardée pour cette vidéo">
-                    {activeDecision === "keep" ? <span data-kind="keep"><CheckCircledIcon aria-hidden="true" /> Gardée</span> : null}
-                    {activeDecision === "discard" ? <span data-kind="discard"><CrossCircledIcon aria-hidden="true" /> Écartée</span> : null}
-                    {hasSavedNote ? <span><FileTextIcon aria-hidden="true" /> Note enregistrée</span> : null}
-                    {hasSavedDeepDive ? <span><SiGooglegemini aria-hidden="true" /> IA enregistrée</span> : null}
-                  </div>
-                ) : null}
-                <h2>{activeVideo.title}</h2>
-                <p>{activeVideo.summary}</p>
+                <div
+                  className="card-reading"
+                  role={legacy ? undefined : "region"}
+                  aria-label={legacy ? undefined : "Résumé, points clés et actions"}
+                  tabIndex={legacy ? undefined : 0}
+                >
+                  <div className="source-line"><SiYoutube className="source-logo" aria-hidden="true" /><span>{activeVideo.source}</span></div>
+                  {activeDecision || hasSavedNote || hasSavedDeepDive ? (
+                    <div className="review-memory" aria-label="Mémoire sauvegardée pour cette vidéo">
+                      {activeDecision === "keep" ? <span data-kind="keep"><CheckCircledIcon aria-hidden="true" /> Gardée</span> : null}
+                      {activeDecision === "discard" ? <span data-kind="discard"><CrossCircledIcon aria-hidden="true" /> Écartée</span> : null}
+                      {hasSavedNote ? <span><FileTextIcon aria-hidden="true" /> Note enregistrée</span> : null}
+                      {hasSavedDeepDive ? <span><SiGooglegemini aria-hidden="true" /> IA enregistrée</span> : null}
+                    </div>
+                  ) : null}
+                  <h2>{activeVideo.title}</h2>
+                  <p>{activeVideo.summary}</p>
+                  {legacy ? null : contextPanel}
+                </div>
                 <button className="detail-link" type="button" onClick={onOpenDetail}>
-                  <ExternalLinkIcon width="18" height="18" aria-hidden="true" />
                   Ouvrir la fiche
                   <ChevronRightIcon width="19" height="19" aria-hidden="true" />
                 </button>
@@ -1074,56 +1174,213 @@ function ReviewWorkspace({
           </div>
         </section>
 
-        <aside className="context-panel" aria-label="Contexte de la vidéo">
-          <section>
-            <div className="panel-heading"><BookmarkIcon aria-hidden="true" /><h2>À retenir</h2></div>
-            <ul>{activeVideo.points.map((point) => <li key={point}>{point}</li>)}</ul>
-          </section>
-          <section className="source-actions-panel">
-            <div className="panel-heading"><LightningBoltIcon aria-hidden="true" /><h2>Actions possibles</h2></div>
-            {sourceActions.length ? (
-              <ul className="source-action-list">{sourceActions.map((action, index) => <li key={`${index}-${action}`}>{action}</li>)}</ul>
-            ) : (
-              <p className="empty-source-actions">Aucune action explicite dans cette fiche.</p>
-            )}
-          </section>
-        </aside>
+        {legacy ? contextPanel : null}
       </div>
     </div>
   );
 }
 
-function HomeWorkspace({ sourceUrl, setSourceUrl, sourceState, sourceJob, sourceError, onSubmit, onReview, onOpenApiKeys }) {
+function HomeBrand({ onClick, current }) {
+  return (
+    <button
+      className="brand-lockup"
+      type="button"
+      onClick={onClick}
+      aria-label="Transcript, accueil"
+      aria-current={current ? "page" : undefined}
+    >
+      <span className="brand-mark"><VideoIcon width="20" height="20" aria-hidden="true" /></span>
+      <span className="brand-copy"><strong>Transcript</strong><span>Fluid Knowledge</span></span>
+    </button>
+  );
+}
+
+function HomeWorkspace({ sourceUrl, onSourceChange, sourceState, sourceJob, sourceError, previewVideo, isAnalysisResult, onSubmit, onReview, onOpenApiKeys }) {
+  const [fieldError, setFieldError] = useState("");
   const readyCount = sourceJob?.cards?.length || 0;
   const total = sourceJob?.total || 0;
+  const completed = sourceJob?.status === "completed";
   const batchLabel = sourceJob?.currentBatch && sourceJob?.totalBatches
     ? ` Lot ${sourceJob.currentBatch}/${sourceJob.totalBatches} · vidéos ${sourceJob.batchStart}–${sourceJob.batchEnd}.`
     : "";
+  const errorMessage = fieldError || (sourceState === "error" ? sourceError : "");
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (sourceState === "processing") return;
+    const field = event.currentTarget.elements.namedItem("source-url");
+    if (field.validity.valueMissing || field.validity.typeMismatch) {
+      setFieldError(field.validity.valueMissing
+        ? "Colle un lien YouTube pour lancer l’analyse."
+        : "Saisis une adresse complète, par exemple https://www.youtube.com/…");
+      field.focus();
+      return;
+    }
+    setFieldError("");
+    void onSubmit(sourceUrl.trim());
+  }
+
   return (
-    <div className="simple-page" data-testid="home-page">
-      <header className="page-heading"><div><p className="eyebrow">Nouvelle source</p><h1>Commencer</h1><p>Ajoute une vidéo ou une playlist YouTube.</p></div></header>
-      <form className="source-form" onSubmit={onSubmit}>
-        <label htmlFor="source-url">URL YouTube</label>
-        <div className="source-input-wrap"><MagnifyingGlassIcon aria-hidden="true" /><input id="source-url" value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} placeholder="https://youtube.com/playlist?list=…" /><button type="submit" disabled={sourceState === "processing"}>Analyser</button></div>
-        <p className="source-help">Toutes les vidéos sont prises en charge : aucune limite artificielle n'est appliquée.</p>
-        {sourceState === "processing" ? <p className="form-status" role="status">{total ? `${readyCount} résumé${readyCount > 1 ? "s" : ""} prêt${readyCount > 1 ? "s" : ""} sur ${total}.${batchLabel} Le traitement continue en arrière-plan.` : "Détection de la source…"}</p> : null}
-        {sourceState === "ready" ? <div className="ready-state"><CheckIcon aria-hidden="true" /><div><strong>{sourceJob?.status === "completed" ? "Playlist prête" : "Premières cartes prêtes"}</strong><span>{readyCount} résumé{readyCount > 1 ? "s" : ""} disponible{readyCount > 1 ? "s" : ""}{total ? ` sur ${total}` : ""}. Le reste continue automatiquement.</span></div><button type="button" onClick={onReview}>Ouvrir Review</button></div> : null}
-        {sourceState === "paused" ? <div className="ready-state quota-ready-state"><ExclamationTriangleIcon aria-hidden="true" /><div><strong>Traitement en pause</strong><span>{readyCount} carte{readyCount > 1 ? "s" : ""} reste{readyCount > 1 ? "nt" : ""} lisible{readyCount > 1 ? "s" : ""}. Une reprise automatique est programmée.</span></div><div className="ready-actions">{readyCount ? <button type="button" onClick={onReview}>Lire les cartes</button> : null}<button type="button" onClick={onOpenApiKeys}>Clé de secours</button></div></div> : null}
-        {sourceState === "error" ? <p className="form-error" role="alert"><ExclamationTriangleIcon aria-hidden="true" /> {sourceError}</p> : null}
-      </form>
+    <div className="home-page" data-testid="home-page">
+      <section className="home-intro" aria-labelledby="home-title">
+        <h1 id="home-title">Résume une vidéo ou une playlist YouTube</h1>
+        <p>Retrouve le résumé, les points clés et les actions possibles dans une fiche.</p>
+
+        <form className="source-form" onSubmit={handleSubmit} noValidate>
+          <label htmlFor="source-url">URL YouTube</label>
+          <div className="source-controls">
+            <div className="source-input-wrap">
+              <MagnifyingGlassIcon width="20" height="20" aria-hidden="true" />
+              <input
+                id="source-url"
+                name="source-url"
+                type="url"
+                inputMode="url"
+                autoComplete="url"
+                required
+                value={sourceUrl}
+                aria-invalid={fieldError ? true : undefined}
+                aria-describedby={errorMessage ? "source-error" : undefined}
+                onChange={(event) => {
+                  setFieldError("");
+                  onSourceChange(event.target.value);
+                }}
+                placeholder="Colle ton lien YouTube"
+              />
+            </div>
+            <button className="source-submit" type="submit" disabled={sourceState === "processing"}>
+              {sourceState === "processing" ? "Analyse en cours…" : "Analyser"}
+            </button>
+          </div>
+          {errorMessage ? (
+            <p className="form-error" id="source-error" role="alert">
+              <ExclamationTriangleIcon aria-hidden="true" />
+              {errorMessage}
+            </p>
+          ) : null}
+          {sourceState === "processing" ? (
+            sourceJob?.id ? (
+              <div className="ready-state processing-state">
+                <ReloadIcon aria-hidden="true" />
+                <div role="status">
+                  <strong>Préparation de la première fiche</strong>
+                  <span>{total ? `${total} vidéo${total > 1 ? "s" : ""} détectée${total > 1 ? "s" : ""}.${batchLabel}` : "Détection de la source…"}</span>
+                </div>
+                <button type="button" onClick={onReview}>Ouvrir Review</button>
+              </div>
+            ) : <p className="form-status" role="status">Détection de la source…</p>
+          ) : null}
+          {sourceState === "ready" ? (
+            <div className="ready-state">
+              <CheckIcon aria-hidden="true" />
+              <div role="status">
+                <strong>{completed ? "Playlist prête" : "Premières cartes prêtes"}</strong>
+                <span>
+                  {readyCount} résumé{readyCount > 1 ? "s" : ""} disponible{readyCount > 1 ? "s" : ""}
+                  {total ? ` sur ${total}` : ""}.{completed ? "" : " Le reste continue automatiquement."}
+                </span>
+              </div>
+              <button type="button" onClick={onReview}>Ouvrir Review</button>
+            </div>
+          ) : null}
+          {sourceState === "paused" ? (
+            <div className="ready-state quota-ready-state">
+              <ExclamationTriangleIcon aria-hidden="true" />
+              <div>
+                <strong>Traitement en pause</strong>
+                <span>
+                  {readyCount} carte{readyCount > 1 ? "s" : ""} reste{readyCount > 1 ? "nt" : ""}
+                  {" "}lisible{readyCount > 1 ? "s" : ""}. Une reprise automatique est programmée.
+                </span>
+              </div>
+              <div className="ready-actions">
+                {readyCount ? <button type="button" onClick={onReview}>Lire les cartes</button> : null}
+                <button type="button" onClick={onOpenApiKeys}>Clé de secours</button>
+              </div>
+            </div>
+          ) : null}
+        </form>
+      </section>
+
+      <HomePreview video={previewVideo} isAnalysisResult={isAnalysisResult} />
     </div>
   );
 }
 
-function WaitingWorkspace({ playlist, readyCount, decidedCount, onHome, onOpenApiKeys, onReadCards }) {
+function HomePreview({ video, isAnalysisResult }) {
+  const points = Array.isArray(video?.points) ? video.points.slice(0, 3) : [];
+  const actions = Array.isArray(video?.actions)
+    ? video.actions.filter((action) => typeof action === "string" && action.trim()).slice(0, 2)
+    : [];
+
+  return (
+    <section className="home-preview" aria-labelledby="home-preview-label">
+      <p className="home-preview-label" id="home-preview-label">
+        <SiYoutube className="source-logo" aria-hidden="true" />
+        {isAnalysisResult ? "Résultat de l’analyse" : "Aperçu d’une fiche"}
+      </p>
+      {video ? (
+        <div className="home-preview-layout">
+          <div className="home-preview-media">
+            <VideoThumbnail video={video} />
+          </div>
+          <div className="home-preview-content">
+            <h2>{video.title}</h2>
+            {video.summary ? <p className="home-preview-summary">{video.summary}</p> : null}
+            <div className="home-preview-details">
+              <div className="home-preview-section">
+                <h3><BookmarkIcon width="20" height="20" aria-hidden="true" /> À retenir</h3>
+                {points.length ? (
+                  <ul>{points.map((point, index) => <li key={index}><span>{point}</span></li>)}</ul>
+                ) : <p>Aucun point clé dans cette fiche.</p>}
+              </div>
+              <div className="home-preview-section">
+                <h3><LightningBoltIcon width="20" height="20" aria-hidden="true" /> Actions possibles</h3>
+                {actions.length ? (
+                  <ul>{actions.map((action, index) => <li key={index}><span>{action}</span></li>)}</ul>
+                ) : <p>Aucune action explicite dans cette fiche.</p>}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : <p className="home-preview-summary">Ta première fiche apparaîtra après l’analyse.</p>}
+    </section>
+  );
+}
+
+function WaitingWorkspace({ playlist, readyCount, decidedCount, sourceError, onHome, onOpenApiKeys, onReadCards }) {
+  if (!readyCount && (playlist.jobStatus === "queued" || playlist.jobStatus === "running")) {
+    return (
+      <div className="review-page" data-testid="waiting-page" data-review-layout={REVIEW_LAYOUT_VARIANT}>
+        <ReviewHeading playlist={playlist} />
+        <section className="desktop-review-card review-preparation" aria-label="Analyse de la playlist">
+          <ReloadIcon width="28" height="28" aria-hidden="true" />
+          <p role="status">Préparation de la première fiche</p>
+          <span>L’analyse continue en arrière-plan.</span>
+        </section>
+      </div>
+    );
+  }
+
   const paused = playlist.jobStatus === "paused_quota";
+  const empty = !readyCount && (playlist.jobStatus === "failed" || playlist.jobStatus === "completed");
+
   return (
     <div className="completion-page waiting-page" data-testid="waiting-page">
       <section className="completion-card waiting-card">
         <span className={`completion-mark ${paused ? "warning-mark" : ""}`}>{paused ? <ExclamationTriangleIcon width="28" height="28" aria-hidden="true" /> : <ReloadIcon width="28" height="28" aria-hidden="true" />}</span>
-        <p className="eyebrow">{paused ? "Quota API atteint" : "Traitement en arrière-plan"}</p>
-        <h1>{paused ? "Les cartes restent disponibles" : "Les prochaines cartes arrivent"}</h1>
-        <p>{readyCount ? `${decidedCount} carte${decidedCount > 1 ? "s" : ""} déjà enregistrée${decidedCount > 1 ? "s" : ""}. ` : ""}{paused ? "Le job reprendra automatiquement quand la clé sera de nouveau utilisable, ou immédiatement après l'ajout d'une clé de secours." : "Tu peux quitter cet écran : le job et les sauvegardes continuent localement."}</p>
+        <p className="eyebrow">{paused ? "Quota API atteint" : playlist.name}</p>
+        {empty ? (
+          <>
+            <h1>Aucune fiche disponible</h1>
+            <p>{sourceError || "L’analyse n’a produit aucune fiche pour cette playlist."}</p>
+          </>
+        ) : (
+          <>
+            <h1>{paused ? "Analyse en pause" : "Les prochaines cartes arrivent"}</h1>
+            <p>{readyCount ? `${decidedCount} carte${decidedCount > 1 ? "s" : ""} déjà enregistrée${decidedCount > 1 ? "s" : ""}. ` : ""}{paused ? "La préparation reprend quand la clé redevient utilisable ou après l’ajout d’une clé de secours." : "Tu peux quitter cet écran, l’analyse continue en arrière-plan."}</p>
+          </>
+        )}
         <div className="dialog-actions">{readyCount ? <button type="button" onClick={onReadCards}>Relire les cartes</button> : <button type="button" onClick={onHome}>Nouvelle source</button>}{paused ? <button className="primary-dialog-action" type="button" onClick={onOpenApiKeys}>Ajouter une clé de secours</button> : null}</div>
       </section>
     </div>
@@ -1213,12 +1470,41 @@ function FinalizedWorkspace({ onHistory, onHome }) {
   );
 }
 
-function VideoThumbnail({ video, onOpen }) {
+function VideoThumbnail({ video, onOpen, showDuration = true }) {
   const thumbnailKey = `${video.id}:${video.thumbnail ?? ""}`;
   const [thumbnailState, setThumbnailState] = useState({ key: "", source: null, failed: false });
   const currentThumbnailState = thumbnailState.key === thumbnailKey
     ? thumbnailState
     : { source: video.thumbnail, failed: false };
+
+  const content = (
+    <div className="thumbnail-wrap">
+      {currentThumbnailState.source && !currentThumbnailState.failed ? (
+        <img
+          className="thumbnail-main"
+          src={currentThumbnailState.source}
+          alt={`Miniature YouTube de ${video.title}`}
+          draggable="false"
+          onError={() => {
+            const fallback = currentThumbnailState.source?.replace(/\/maxresdefault\.jpg$/i, "/hqdefault.jpg");
+            if (fallback && fallback !== currentThumbnailState.source) {
+              setThumbnailState({ key: thumbnailKey, source: fallback, failed: false });
+            } else {
+              setThumbnailState({ key: thumbnailKey, source: null, failed: true });
+            }
+          }}
+        />
+      ) : (
+        <div className="thumbnail-unavailable" role="img" aria-label="Miniature YouTube indisponible">
+          <VideoIcon width="30" height="30" aria-hidden="true" />
+          <span>Miniature indisponible</span>
+        </div>
+      )}
+      {showDuration && video.duration ? <span className="duration">{video.duration}</span> : null}
+    </div>
+  );
+
+  if (!onOpen) return content;
 
   return (
     <button
@@ -1228,30 +1514,7 @@ function VideoThumbnail({ video, onOpen }) {
       aria-label={`Ouvrir la fiche de ${video.title}`}
       title="Ouvrir la fiche"
     >
-      <div className="thumbnail-wrap">
-        {currentThumbnailState.source && !currentThumbnailState.failed ? (
-          <img
-            className="thumbnail-main"
-            src={currentThumbnailState.source}
-            alt={`Miniature YouTube de ${video.title}`}
-            draggable="false"
-            onError={() => {
-              const fallback = currentThumbnailState.source?.replace(/\/maxresdefault\.jpg$/i, "/hqdefault.jpg");
-              if (fallback && fallback !== currentThumbnailState.source) {
-                setThumbnailState({ key: thumbnailKey, source: fallback, failed: false });
-              } else {
-                setThumbnailState({ key: thumbnailKey, source: null, failed: true });
-              }
-            }}
-          />
-        ) : (
-          <div className="thumbnail-unavailable" role="img" aria-label="Miniature YouTube indisponible">
-            <VideoIcon width="30" height="30" aria-hidden="true" />
-            <span>Miniature indisponible</span>
-          </div>
-        )}
-        {video.duration ? <span className="duration">{video.duration}</span> : null}
-      </div>
+      {content}
     </button>
   );
 }
@@ -1524,13 +1787,13 @@ function DetailDialog({
 
   useEffect(() => {
     const handleDetailKeyDown = (event) => {
-      if (isDeciding || detailSwipeTimer.current) return;
-      const interactiveTarget = event.target instanceof Element
-        && event.target.closest("button, a, input, textarea, select, [contenteditable='true']");
-      if (interactiveTarget) return;
+      if (isDeciding || detailSwipeTimer.current || event.altKey || event.metaKey || event.ctrlKey) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest("button, a, input, textarea, select, [contenteditable='true']")) return;
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
-        detailScrollRef.current?.scrollBy({
+        const scrollArea = target?.closest(".note-panel-body") ?? detailScrollRef.current;
+        scrollArea?.scrollBy({
           top: event.key === "ArrowDown" ? 72 : -72,
           behavior: reducedMotion ? "auto" : "smooth",
         });
@@ -1550,7 +1813,7 @@ function DetailDialog({
     if (isDeciding || detailSwipeTimer.current || !event.isPrimary || event.button > 0) return;
     const selection = window.getSelection();
     const pointerTarget = event.target instanceof Element ? event.target : null;
-    const selectionTarget = pointerTarget && !pointerTarget.closest(".reading-dialog-scroll > header")
+    const selectionTarget = pointerTarget && !pointerTarget.closest(".reading-header")
       ? pointerTarget.closest("input, textarea, [contenteditable='true'], .selectable-summary, .transcript-placeholder, .chat-message, .selected-excerpt, p, li, blockquote, pre, code, h1, h2, h3, h4, td, th")
       : null;
     suppressDetailClick.current = false;
@@ -1592,12 +1855,6 @@ function DetailDialog({
     setSwipeDragging(false);
   };
 
-  const noteDetailSelectionStart = () => {
-    const swipe = detailSwipe.current;
-    if (!swipe || swipe.lock === "horizontal") return;
-    swipe.selectionStarted = true;
-  };
-
   const moveDetailSwipe = (event) => {
     const swipe = detailSwipe.current;
     if (!swipe || swipe.pointerId !== event.pointerId || swipe.lock === "vertical" || swipe.lock === "selection") return;
@@ -1620,7 +1877,7 @@ function DetailDialog({
         : horizontalIntent && absoluteX >= 34 && elapsed <= 180 && averageVelocity >= 0.62;
 
       if (swipe.selectionTarget && !fastTextFlick) {
-        if (swipe.selectionStarted || selectionChangedDuringGesture(swipe, event.currentTarget)) {
+        if (selectionChangedDuringGesture(swipe, event.currentTarget)) {
           lockDetailSelection();
           return;
         }
@@ -1686,6 +1943,7 @@ function DetailDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="detail-title"
+        data-workspace-open={mobileNoteOpen}
         data-swiping={swipeDragging}
         data-swipe-direction={swipeDirection || undefined}
         style={{
@@ -1696,7 +1954,6 @@ function DetailDialog({
         onPointerMove={moveDetailSwipe}
         onPointerUp={finishDetailSwipe}
         onPointerCancel={cancelDetailSwipe}
-        onSelectStart={noteDetailSelectionStart}
         onClickCapture={suppressClickAfterDetailSwipe}
       >
         <div
@@ -1705,19 +1962,22 @@ function DetailDialog({
           aria-hidden="true"
         />
         <div className="reading-dialog-scroll" ref={detailScrollRef}>
-          <header><div><p className="eyebrow">Fiche vidéo</p><h2 id="detail-title">{video.title}</h2></div><button className="icon-button" type="button" onClick={onClose} aria-label="Fermer"><CrossCircledIcon width="23" height="23" /></button></header>
           <div className="reading-layout">
             <div className="reading-main">
+              <header className="reading-header">
+                <h2 id="detail-title">{video.title}</h2>
+                <button className="reading-close" type="button" onClick={onClose} aria-label="Fermer">
+                  <Cross1Icon width="16" height="16" aria-hidden="true" />
+                </button>
+              </header>
               <div className="detail-tabs" role="tablist" aria-label="Contenu de la vidéo">
                 {[{ id: "summary", label: "Résumé complet" }, { id: "transcript", label: "Transcript" }].map((item) => (
-                  <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)}>{item.label}</button>
+                  <button key={item.id} id={`reading-tab-${item.id}`} type="button" role="tab" aria-controls="reading-tabpanel" aria-selected={tab === item.id} onClick={() => setTab(item.id)}>{item.label}</button>
                 ))}
               </div>
-              <div className="detail-content" role="tabpanel">
+              <div className="detail-content" id="reading-tabpanel" role="tabpanel" aria-labelledby={`reading-tab-${tab}`}>
                 {tab === "summary" ? (
                   <article className="long-summary selectable-summary" onMouseUp={captureSelection} onKeyUp={captureSelection}>
-                    <div className="summary-provenance"><FileTextIcon aria-hidden="true" /><span>Résumé long local · {video.sourceFile}</span></div>
-                    <div className="selection-hint"><SiGooglegemini className="gemini-brand-icon" aria-hidden="true" /> Sélectionne un passage pour l'approfondir avec l'IA.</div>
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>{video.fullSummary}</ReactMarkdown>
                   </article>
                 ) : null}
@@ -1725,7 +1985,7 @@ function DetailDialog({
               </div>
             </div>
 
-            <button className="mobile-note-toggle" type="button" onClick={() => setMobileNoteOpen(true)}><ChatBubbleIcon aria-hidden="true" /> Note & IA{note.trim() ? <span /> : null}</button>
+            <button className="mobile-note-toggle" type="button" aria-controls="reading-workspace" aria-expanded={mobileNoteOpen} onClick={() => setMobileNoteOpen(true)}><ChatBubbleIcon aria-hidden="true" /> Espace de travail{note.trim() ? <span /> : null}</button>
             <NoteAssistantPanel
               note={note}
               onNoteChange={onNoteChange}
@@ -1742,6 +2002,7 @@ function DetailDialog({
               onOpenChatGpt={() => void openChatGpt()}
               onAddAiToNote={addAiToNote}
               onCopyAi={(answer) => void copyAiAnswer(answer)}
+              onCloseReading={onClose}
               mobileOpen={mobileNoteOpen}
               onMobileClose={() => setMobileNoteOpen(false)}
             />
@@ -1768,62 +2029,74 @@ function NoteAssistantPanel({
   onOpenChatGpt,
   onAddAiToNote,
   onCopyAi,
+  onCloseReading,
   mobileOpen,
   onMobileClose,
 }) {
+  const panelBodyRef = useRef(null);
+
+  useEffect(() => {
+    if (aiState.status === "loading" || aiState.status === "success") {
+      const body = panelBodyRef.current;
+      body.scrollTop = body.scrollHeight;
+    }
+  }, [aiState.status]);
+
   return (
-    <aside className="note-assistant-panel" data-mobile-open={mobileOpen} aria-label="Note et approfondissement IA">
+    <aside className="note-assistant-panel" id="reading-workspace" data-mobile-open={mobileOpen} aria-labelledby="reading-workspace-title">
       <header className="note-panel-header">
-        <div><p className="eyebrow">Espace de travail</p><h3>Note & IA</h3></div>
-        <button className="mobile-note-close" type="button" onClick={onMobileClose} aria-label="Fermer la Note"><Cross1Icon aria-hidden="true" /></button>
+        <h3 id="reading-workspace-title">Espace de travail</h3>
+        <button className="reading-close" type="button" onClick={onCloseReading} aria-label="Fermer">
+          <Cross1Icon width="16" height="16" aria-hidden="true" />
+        </button>
+        <button className="mobile-note-close" type="button" onClick={onMobileClose} aria-label="Fermer l’espace de travail"><Cross1Icon width="16" height="16" aria-hidden="true" /></button>
       </header>
 
-      <label className="note-field-label" htmlFor="video-note">Note personnelle</label>
-      <textarea id="video-note" aria-label="Note personnelle" value={note} onChange={(event) => onNoteChange(event.target.value)} placeholder="Copie un passage, ajoute une idée ou prépare une question…" />
-      <p className={`save-state ${saveState}`}>
-        {saveState === "saving" ? <ReloadIcon className="save-state-icon" aria-hidden="true" /> : <CheckCircledIcon className="save-state-icon" aria-hidden="true" />}
-        {saveState === "saving" ? "Synchronisation automatique…" : saveState === "saved" ? "Enregistré automatiquement" : "Enregistré sur cet appareil"}
-      </p>
+      <div className="note-panel-body" ref={panelBodyRef} tabIndex={0} role="region" aria-label="Note et réponses">
+        <div className="note-editor">
+          <label className="note-field-label" htmlFor="video-note">Note personnelle</label>
+          <textarea id="video-note" value={note} onChange={(event) => onNoteChange(event.target.value)} placeholder="Copie un passage, ajoute une idée ou prépare une question…" />
+          {saveState === "local" && note.trim() ? <p className="note-save-status" role="status">Note enregistrée sur cet appareil.</p> : null}
+        </div>
 
-      <div className="ai-divider"><span className="ai-divider-label"><ChatBubbleIcon aria-hidden="true" /> Conversation IA</span><small>{conversation.length} échange{conversation.length > 1 ? "s" : ""}</small></div>
-      {selectedExcerpt ? (
-        <blockquote className="selected-excerpt"><button type="button" onClick={onClearSelection} aria-label="Effacer la sélection"><Cross1Icon aria-hidden="true" /></button>{selectedExcerpt}</blockquote>
-      ) : (
-        <p className="ai-context-empty">{conversation.length ? "La prochaine question conserve le contexte des échanges précédents." : "Aucun passage sélectionné : l’IA utilisera le résumé courant comme contexte."}</p>
-      )}
+        {selectedExcerpt ? (
+          <blockquote className="selected-excerpt"><button type="button" onClick={onClearSelection} aria-label="Effacer la sélection"><Cross1Icon aria-hidden="true" /></button>{selectedExcerpt}</blockquote>
+        ) : null}
 
-      <div className="ai-conversation" role="log" aria-label="Conversation avec Gemini" aria-live="polite">
-        {conversation.length === 0 && aiState.status !== "loading" ? (
-          <div className="conversation-empty"><span className="gemini-empty-mark"><SiGooglegemini className="gemini-brand-icon" aria-hidden="true" /></span><p>Pose une première question, puis poursuis naturellement avec des questions complémentaires.</p></div>
-        ) : null}
-        {conversation.map((entry, index) => (
-          <div className="chat-turn" key={`${entry.createdAt || index}-${index}`}>
-            <div className="chat-message user-message"><span>Vous</span><p>{entry.question}</p></div>
-            <article className="chat-message assistant-message">
-              <header><span><SiGooglegemini className="gemini-brand-icon" aria-hidden="true" /> Gemini</span><small>{entry.model || "Gemini"}</small></header>
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{entry.answer}</ReactMarkdown>
-              <footer>
-                <button type="button" onClick={() => onAddAiToNote(entry)}><PlusIcon aria-hidden="true" /> Ajouter à la Note</button>
-                <button type="button" onClick={() => onCopyAi(entry.answer)}><CopyIcon aria-hidden="true" /> Copier</button>
-              </footer>
-            </article>
-          </div>
-        ))}
-        {aiState.status === "loading" ? (
-          <div className="chat-turn pending-turn">
-            <div className="chat-message user-message"><span>Vous</span><p>{aiState.pendingQuestion}</p></div>
-            <div className="chat-message assistant-message ai-typing" aria-label="Gemini rédige une réponse"><i /><i /><i /><span>Gemini analyse le contexte…</span></div>
-          </div>
-        ) : null}
+        <div className="ai-conversation" role="log" aria-label="Conversation avec Gemini" aria-live="polite">
+          {!selectedExcerpt && conversation.length === 0 && aiState.status !== "loading" ? (
+            <div className="conversation-empty">
+              <SiGooglegemini className="gemini-brand-icon" aria-hidden="true" />
+              <p>Pose une question sur le résumé ou sélectionne un passage à approfondir.</p>
+            </div>
+          ) : null}
+          {conversation.map((entry, index) => (
+            <div className="chat-turn" key={`${entry.createdAt || index}-${index}`}>
+              <div className="chat-message user-message"><span>Vous</span><p>{entry.question}</p></div>
+              <article className="chat-message assistant-message">
+                <header><span><SiGooglegemini className="gemini-brand-icon" aria-hidden="true" /> Gemini</span><small>{entry.model || "Gemini"}</small></header>
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>{entry.answer}</ReactMarkdown>
+                <footer>
+                  <button type="button" onClick={() => onAddAiToNote(entry)}><PlusIcon aria-hidden="true" /> Ajouter à la Note</button>
+                  <button type="button" onClick={() => onCopyAi(entry.answer)}><CopyIcon aria-hidden="true" /> Copier</button>
+                </footer>
+              </article>
+            </div>
+          ))}
+          {aiState.status === "loading" ? (
+            <div className="chat-turn pending-turn">
+              <div className="chat-message user-message"><span>Vous</span><p>{aiState.pendingQuestion}</p></div>
+              <div className="chat-message assistant-message ai-typing" aria-label="Gemini rédige une réponse"><i /><i /><i /><span>Gemini analyse le contexte…</span></div>
+            </div>
+          ) : null}
+        </div>
       </div>
 
-      {aiState.status === "error" ? <p className="ai-error" role="alert"><ExclamationTriangleIcon aria-hidden="true" /> {aiState.error} Tu peux réessayer sans perdre la conversation.</p> : null}
-
       <form className="ai-composer" onSubmit={onAskGemini}>
+        {aiState.status === "error" ? <p className="ai-error" role="alert"><ExclamationTriangleIcon aria-hidden="true" /> {aiState.error} Tu peux réessayer sans perdre la conversation.</p> : null}
         <label className="note-field-label" htmlFor="deep-dive-question">Question</label>
         <textarea
           id="deep-dive-question"
-          className="ai-question"
           value={question}
           onChange={(event) => onQuestionChange(event.target.value)}
           onKeyDown={(event) => {

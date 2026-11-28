@@ -1,5 +1,208 @@
 # Fluid Knowledge Web/PC — Design QA
 
+## 2026-11-28 — Onglet flottant et fermeture dans la carte
+
+- L’annotation utilisateur vise l’onglet actif, le trait sous les onglets et l’espace au-dessus de
+  la carte latérale. Le [comparatif](qa/2026-11-28-reading-floating/comparatif.png) reprend la même
+  fiche de démonstration en 1320 × 800 px. La carte et la colonne de lecture commencent à la même
+  hauteur. L’onglet actif a un fond bleu pâle et la rangée d’onglets n’a plus de trait inférieur.
+- Sur [ordinateur](qa/2026-11-28-reading-floating/desktop.png) et
+  [tablette](qa/2026-11-28-reading-floating/tablette.png), le bouton est transparent et conserve
+  ses 44 × 44 px. Le [survol](qa/2026-11-28-reading-floating/survol.png) vérifie que la croix devient
+  bleue même au bord de la zone cliquable. Un clic à cet endroit ferme la fiche.
+- Sur [mobile](qa/2026-11-28-reading-floating/mobile-lecture.png) et à
+  [320 px](qa/2026-11-28-reading-floating/mobile-etroit-lecture.png), un espace en bas du résumé
+  laisse le dernier paragraphe visible au-dessus du bouton flottant. La fermeture du
+  [panneau mobile](qa/2026-11-28-reading-floating/mobile.png) permet de revenir à la lecture.
+- Les onglets et les fermetures sont vérifiés aux quatre tailles. Une
+  [conversation simulée](qa/2026-11-28-reading-floating/conversation.png) confirme que les réponses
+  défilent et que les deux actions restent visibles. Aucune erreur de console pendant les captures.
+
+final result: passed
+
+## 2026-11-28 — Fiche de lecture épurée
+
+- Les deux captures annotées par l’utilisateur fixent les retraits et les contrôles à affiner.
+  La [comparaison avant / après](qa/2026-11-28-reading-cleanup/comparatif.png) reprend la troisième
+  fiche de démonstration à 1320 × 800 px, densité 1, thème clair et mouvement réduit.
+- Dans le [rendu ordinateur](qa/2026-11-28-reading-cleanup/desktop.png), le résumé commence sous
+  les onglets compacts. Le bandeau de provenance et l’ancienne aide ont été retirés. Le titre
+  **Espace de travail** utilise Geist et la couleur d’encre `#18191b`. Le X tient dans un bouton de
+  44 px, et une seule aide contextuelle précède la question.
+- Le panneau présente le champ **Question** avec une action bleue pour Gemini et une action neutre
+  pour ChatGPT. Dans la [conversation longue](qa/2026-11-28-reading-cleanup/conversation.png), les
+  réponses défilent au clavier et les deux actions conservent leur position en bas du panneau.
+  L’arrivée d’une réponse amène la fin de l’échange dans la zone visible.
+- [Tablette](qa/2026-11-28-reading-cleanup/tablette.png), [lecture mobile](qa/2026-11-28-reading-cleanup/mobile-lecture.png),
+  [panneau mobile](qa/2026-11-28-reading-cleanup/mobile.png) et [320 px](qa/2026-11-28-reading-cleanup/mobile-etroit.png).
+  Les deux actions sont visibles aux tailles capturées. Les onglets, la fermeture de la fiche et
+  celle du panneau sont vérifiés sans erreur console. Le test de Note contrôle sa persistance côté
+  serveur et sa reprise après fermeture.
+- Les 63 tests UI passent, dont la sélection de texte, le geste horizontal, la Note et la
+  conversation. Les réponses Gemini de la démo sont simulées.
+
+final result: passed
+
+## 2026-11-28 — Review, maquette 1 annotée
+
+- La [maquette 1](qa/2026-11-28-review-image-1/reference.png) et le
+  [rendu desktop](qa/2026-11-28-review-image-1/desktop.png) font 1487 × 1058 px. La capture Chromium
+  utilise un viewport identique, une densité de 1, le thème clair et la première fiche prête pendant
+  l’analyse. Le titre, le résumé et les points de l’exemple de comparaison sont des données de test.
+  La miniature provient d’une vidéo publique de démonstration.
+- Dans la [comparaison complète à 50 %](qa/2026-11-28-review-image-1/comparatif-complet.png) et le
+  [détail de la fiche à 69 %](qa/2026-11-28-review-image-1/comparatif-fiche.png), la carte mesure
+  1104 × 528 px contre environ 1100 × 526 px sur la maquette. La miniature couvre les 526 px de
+  hauteur intérieure. Geist est chargée. Les deux titres, le résumé et les sections reprennent la
+  hiérarchie de la maquette. La durée et l’icône qui précédait le lien ont été retirées selon les
+  annotations. Les deux compteurs utilisent la même playlist.
+- Le [premier rendu](qa/2026-11-28-review-image-1/comparatif-fiche-premier-rendu.png) sous-dimensionnait
+  les boutons de décision devant la grande fiche. Ils mesurent maintenant 64 px de haut sur desktop.
+  Le fond doux de Home donne le même ton à Review et les boutons reprennent le contraste bleu de
+  la maquette. La seconde comparaison confirme l’alignement et les proportions.
+- La [préparation](qa/2026-11-28-review-image-1/preparation.png) place le titre de la playlist
+  et le message d’attente aux positions de la première fiche. Le test ouvre Review depuis Home
+  pendant l’analyse, puis attend le résultat simulé à la même adresse.
+- [Fiche longue](qa/2026-11-28-review-image-1/fiche-longue.png) et
+  [fiche défilée](qa/2026-11-28-review-image-1/fiche-longue-defilee.png). Le contenu de 1151 px défile
+  dans une zone de 438 px. La molette et la touche Fin atteignent les actions en bas. Le geste
+  tactile simulé fait défiler le texte. La miniature, le lien et les décisions gardent leur position.
+- [Tablette](qa/2026-11-28-review-image-1/tablette.png), [mobile](qa/2026-11-28-review-image-1/mobile.png)
+  et [mobile étroit](qa/2026-11-28-review-image-1/mobile-etroit.png). La tablette garde deux colonnes.
+  Le téléphone empile la miniature et la lecture. À 320 × 680, le défilement de la page donne accès
+  aux décisions sous la carte. Aucun débordement horizontal aux dimensions testées.
+- La vérification de la console a révélé un gestionnaire de sélection ignoré à l’ouverture du
+  détail. Le gestionnaire a été retiré, et les tests du geste horizontal et de la sélection native
+  passent. La console est sans erreur sur les captures. Les textes visibles de Home, Review,
+  History, de la fiche ouverte et de Clés API utilisent Geist Variable.
+- 63 tests UI, 5 tests de données, 4 tests de packaging et le build passent avec la fixture publique.
+  L’analyse YouTube et le geste tactile sont simulés pour cette vérification.
+
+final result: passed
+
+## 2026-11-28 — Miniature pleine hauteur et retour navigateur
+
+- [Comparaison de la fiche à 63 %](qa/2026-11-28-home-thumbnail/comparatif-apercu.png) à partir du
+  rendu Home précédent et de la nouvelle capture à 1487 × 1058 px. La miniature passe de 341 × 192 px
+  à 341 × 331 px et s’aligne sur le haut et le bas du contenu. Le cadrage reste centré.
+- [État sans miniature](qa/2026-11-28-home-thumbnail/apercu-sans-miniature.png) sur la carte de
+  démonstration 2 du croquis fourni. La zone neutre et le contenu sont alignés sur 283 px de haut.
+- [Ordinateur](qa/2026-11-28-home-thumbnail/desktop.png), [tablette](qa/2026-11-28-home-thumbnail/tablette.png),
+  [mobile](qa/2026-11-28-home-thumbnail/mobile.png) et [320 px](qa/2026-11-28-home-thumbnail/mobile-etroit.png)
+  capturés dans Chromium. Les bords supérieur et inférieur coïncident aux quatre tailles. Le cadrage
+  devient plus étroit sur téléphone. Aucun débordement horizontal ou erreur console.
+- Retour et Suivant sont vérifiés entre Home, Review et History, depuis le menu et après analyse.
+  Ils restaurent l’écran, la saisie et la carte en cours. Le drag de décision et Annuler passent
+  leurs tests existants. Le geste physique sur trackpad reste à confirmer sur appareil.
+- 60 tests UI, 5 tests de données, 4 tests de packaging et build passent avec la fixture publique.
+
+final result: passed
+
+## 2026-11-28 — Home vertical et accès par le logo
+
+- [Référence de l’accueil vertical](qa/2026-11-28-home-logo/reference.png) et
+  [rendu desktop](qa/2026-11-28-home-logo/desktop.png) en 1487 × 1058 px, viewport identique à
+  densité 1. État Home clair, saisie vide, fiche publique et mouvement réduit.
+- [Comparaison complète à 50 %](qa/2026-11-28-home-logo/comparatif-complet.png) et
+  [comparaison du formulaire et de la fiche à 66 %](qa/2026-11-28-home-logo/comparatif-formulaire-apercu.png).
+  Le titre Geist se répartit sur les mêmes deux lignes que la référence et le formulaire conserve
+  sa surface et ses alignements. La fiche commence sous le formulaire et associe la miniature
+  originale recadrée en 16:9 à gauche au titre et au contenu à droite. Le menu porte Review et
+  History et le logo actif indique Home.
+- Le [premier rendu](qa/2026-11-28-home-logo/desktop-premier-rendu.png) plaçait la fin de la fiche
+  sous le premier écran desktop. Le groupement des points et actions dans la colonne de contenu
+  ramène la carte à 440 px de haut. La preuve finale montre la fiche complète à 1487 × 1058.
+  Aucun écart P0, P1 ou P2 restant sur le périmètre vérifié.
+- [Tablette](qa/2026-11-28-home-logo/tablette.png), [mobile](qa/2026-11-28-home-logo/mobile.png) et
+  [320 px](qa/2026-11-28-home-logo/mobile-etroit.png) dans Chromium. Le formulaire et le logo
+  restent accessibles, la miniature est à gauche et le contenu à droite. Aucun débordement
+  horizontal ni erreur console.
+- Clic et clavier sur le logo vérifiés dans les tests. Le clic en mobile remonte au début de Home.
+  L’état [après analyse](qa/2026-11-28-home-logo/desktop-apres-analyse.png) garde l’URL et la
+  position du titre. Le [contour de focus](qa/2026-11-28-home-logo/desktop-erreur-focus.png) et
+  le message de saisie sont visibles.
+- Suite UI : 57 tests passent. Les 6 tests centrés sur Home et le build repassent après le dernier
+  ajustement visuel. 5 tests de données et 4 de packaging passent. Traitement simulé en démo.
+
+final result: passed
+
+## 2026-11-28 — Home, hiérarchie de la maquette initiale
+
+La source visuelle est la [première maquette 1](qa/2026-11-28-home-hierarchy/reference.png).
+Le retour utilisateur demande de garder sa hiérarchie, une miniature visible et un parcours sur
+le même accueil. La miniature du premier rendu intégré réduisait la largeur du titre. Le titre
+et le résumé occupent de nouveau toute la largeur de l’aperçu et la miniature se trouve en bas.
+
+- Source et [rendu desktop](qa/2026-11-28-home-hierarchy/desktop.png) en 1487 × 1058 px, viewport
+  1487 × 1058 CSS px, densité 1, Home clair avec fixture publique et mouvement réduit.
+- [Vue côte à côte à 50 %](qa/2026-11-28-home-hierarchy/comparatif-complet.png) et
+  [détail du formulaire et de la fiche à 66 %](qa/2026-11-28-home-hierarchy/comparatif-formulaire-apercu.png).
+  Le titre de la fiche reprend la largeur et le poids de la source. Le formulaire est à moins de
+  5 px de son axe de référence. Geist Variable est bien chargée, la palette reste blanc nacré et
+  bleu, et la miniature publique est nette dans son cadrage 16:9 de 144 × 81 px en desktop.
+- [État après analyse](qa/2026-11-28-home-hierarchy/desktop-apres-analyse.png). Le résultat et son
+  libellé apparaissent dans la même carte, à URL identique. Le haut du titre d’accueil reste à
+  239 px. L’accès secondaire à Review est visible sous l’état prêt.
+- [Tablette](qa/2026-11-28-home-hierarchy/tablette.png),
+  [mobile](qa/2026-11-28-home-hierarchy/mobile.png),
+  [aperçu mobile après défilement](qa/2026-11-28-home-hierarchy/mobile-apercu.png) et
+  [320 px](qa/2026-11-28-home-hierarchy/mobile-etroit.png). Le formulaire précède la fiche et le
+  bouton principal est visible au chargement. Aucun débordement horizontal ni erreur console.
+- Écarts attendus : vignette ajoutée en bas, progression réelle de la session dans le menu et
+  texte de démonstration dynamique. Aucun écart P0, P1 ou P2 dans le périmètre vérifié.
+- 57 tests UI passent dont le test du résultat sur la même page pour les trois tailles. Build,
+  5 tests de données et 4 tests de packaging passent. L’analyse utilise une réponse de démo.
+
+final result: passed
+
+## 2026-11-28 — Home, maquette 1 avec miniature
+
+La maquette 1 a été retenue avec une miniature vidéo. La source visuelle ajustée est
+[`qa/2026-11-28-home-dia/reference.png`](qa/2026-11-28-home-dia/reference.png). Les captures locales
+sont sous `qa/2026-11-28-home-dia/`. L’état comparé montre Home en thème clair, champ vide,
+mouvement réduit et fiche de démonstration. La miniature de test vient d’une
+[vidéo publique YouTube](https://www.youtube.com/watch?v=M7lc1UVf-VE).
+
+### Comparaison du rendu
+
+- Source et rendu desktop : 1486 × 1059 px. Viewport : 1486 × 1059 CSS px, densité 1. Comparaison
+  côte à côte [complète, à 50 %](qa/2026-11-28-home-dia/comparatif-complet.png) et
+  [centrée sur le formulaire et l’aperçu, à 66 %](qa/2026-11-28-home-dia/comparatif-formulaire-apercu.png).
+- Captures Chromium [desktop](qa/2026-11-28-home-dia/desktop.png),
+  [tablette à 900 × 1024](qa/2026-11-28-home-dia/tablette.png),
+  [mobile à 390 × 844](qa/2026-11-28-home-dia/mobile.png) et
+  [mobile étroit à 320 × 640](qa/2026-11-28-home-dia/mobile-etroit.png), à densité 1.
+- Typographie : Geist Variable est chargée dans les quatre vues. La hiérarchie et le retour à
+  trois lignes du titre principal desktop correspondent à la maquette. Le titre court de la fiche
+  tient sur une ligne en desktop et se répartit sur plusieurs lignes aux formats étroits.
+- Espacement et surfaces : les deux colonnes et le bouton de 60 px correspondent à la composition.
+  L’aperçu passe sous le formulaire sur tablette étroite et mobile, sans débordement horizontal.
+  Un WebP local de 13 Ko porte la courbe de Home. Le bleu `#0969da` donne 5,19:1 avec le blanc
+  du libellé du bouton.
+- Images, icônes et contenu : la vignette source de 480 × 360 px est recadrée au centre dans une
+  boîte 16:9 et porte un texte alternatif. Le résumé et les listes viennent des données de la fiche.
+  L’état indisponible conserve le slot et les actions absentes ont un état explicite.
+
+### Itérations et vérifications
+
+- Premier rendu : une dépendance liée depuis le dépôt déclenchait un 403 de la police dans la
+  démo isolée. Une copie autonome des dépendances rétablit Geist. Sur le
+  [premier rendu avec Geist](qa/2026-11-28-home-dia/desktop-premier-rendu.png), le titre court de la
+  fiche passait en deux lignes et le formulaire était plus petit que la cible. L’ajustement du
+  titre, des retours à la ligne et de la hauteur des contrôles a rapproché les proportions. Les
+  captures et comparatifs finaux ci-dessus montrent la correction.
+- Écarts P3 acceptés : la progression réelle reste visible dans la navigation et la courbe descend
+  un peu plus bas. Le texte d’exemple est celui de la fixture. Aucun écart P0, P1 ou P2 restant.
+- La [capture du focus](qa/2026-11-28-home-dia/desktop-erreur-focus.png) confirme le contour de
+  focus bleu de 2 px autour du champ, ainsi que l’erreur en français liée au champ. Analyse
+  simulée, miniature correcte, ouverture de Review, navigation History et état image absente
+  vérifiés. Aucune erreur console dans les quatre captures finales.
+- 57 tests UI passent, 45 sont ignorés selon leur viewport. Les 6 tests ciblés Home repassent après
+  l’ajustement final. Build, 5 tests de données et 4 tests de packaging réussis. Vérification
+  effectuée dans Chromium, avec données et traitement de démonstration.
+
+final result: passed
+
 ## 2026-11-15 — Test Review, carte unifiée sélectionnée
 
 Source visual truth :

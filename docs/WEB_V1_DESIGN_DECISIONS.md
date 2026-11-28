@@ -1,6 +1,55 @@
 # Summarizer Web V1 — décisions visuelles
 
-Status: PREMIUM REFINEMENT IMPLEMENTED, LATEST VISUAL QA AWAITING HUMAN REVIEW
+Status: PREMIUM REFINEMENT IMPLEMENTED AND APPROVED BY THE USER
+
+## Fiche de lecture et Espace de travail — 28 novembre 2026
+
+- La fiche commence par le titre de la vidéo. L’onglet actif flotte à gauche sous le titre.
+  Le fond bleu pâle et les coins arrondis marquent la sélection. La ligne sous les onglets est retirée.
+- Sur ordinateur et tablette, la carte **Espace de travail** remonte au niveau du titre et contient
+  la croix de fermeture. La croix seule apparaît. Elle devient bleue au survol de sa zone de 44 × 44 px.
+- Le titre noir **Espace de travail** introduit la Note et les échanges. Les annotations demandent
+  de retirer le bandeau du fichier local, l’ancienne aide de sélection, le doublon de titre,
+  la confirmation de sauvegarde ordinaire et le compteur de conversation.
+- Une aide courte explique le choix entre le résumé et un passage sélectionné avant le premier
+  envoi. Le champ **Question**, **Envoyer à Gemini** et **Copier et ouvrir ChatGPT** forment un pied
+  de panneau. La Note et les réponses défilent au-dessus quand elles dépassent l’espace disponible.
+- Sur téléphone, la fiche garde sa croix près du titre. **Espace de travail** ouvre le panneau bas,
+  qui a sa propre croix. Les fenêtres très basses permettent le défilement du panneau entier pour
+  accéder aux champs et actions.
+
+## Review de la première playlist — 28 novembre 2026
+
+- L’utilisateur a choisi la maquette 1 et annoté la zone de lecture. Le titre reprend le nom de la
+  playlist. Le statut indique la préparation, puis la disponibilité des fiches et la poursuite
+  de l’analyse. À l’ouverture pendant l’analyse, la première fiche remplace l’état de préparation.
+- La carte associe une miniature pleine hauteur à gauche et le résumé, **À retenir** et **Actions
+  possibles** à droite. La zone de lecture défile quand le texte dépasse la hauteur de la carte.
+  **Ouvrir la fiche** reste en bas et les commandes de décision se trouvent directement dessous.
+- La durée est retirée de la miniature Review. **Ouvrir la fiche** commence par le texte et
+  se termine par le chevron. Geist s’applique à l’ensemble de l’interface web.
+- Sur mobile, la miniature occupe toute la largeur au-dessus de la zone de lecture.
+- L’en-tête et le menu reprennent les compteurs de la même playlist active. Le fond nacré de Home
+  lie visuellement les deux écrans. `?reviewLayout=legacy` permet de retrouver l’ancienne composition.
+
+## Accueil inspiré de DIA — 28 novembre 2026
+
+- L’utilisateur choisit la maquette 1 avec une miniature vidéo visible dans l’aperçu de fiche.
+- Le dernier retour retient l’accueil vertical, avec le texte et le formulaire en haut et une
+  carte d’aperçu en dessous. **Analyser** est l’action principale du formulaire.
+- Le logo **Transcript** ouvre le haut de Home sur ordinateur, tablette et mobile. Les boutons du
+  menu donnent accès à **Review** et **History**.
+- La miniature couvre la colonne gauche de la fiche, du haut du titre au bas du contenu de droite.
+  L’image de la vidéo s’affiche avec un cadrage centré. L’état indisponible occupe la même surface.
+- Retour et Suivant dans le navigateur suivent les visites de Home, Review et History, y compris
+  le geste natif du trackpad. La navigation conserve la carte active et les décisions de Review.
+- Le résultat de la source nouvellement analysée remplace l’aperçu au même endroit dès qu’une fiche
+  est disponible. Le titre d’accueil conserve sa position. L’accès à Review est une action
+  secondaire explicite.
+- Le grand ruban de Home et de la nouvelle carte Review provient de `summariz-home-pearl-ribbon.webp`,
+  une variante locale dans les tons nacrés existants. Le mouvement réduit affiche un fond statique.
+- La saisie vide ou mal formée affiche un message en français près du champ. Le focus clavier utilise
+  un contour bleu visible.
 
 ## Test de carte Review unifiée — 15 novembre 2026
 

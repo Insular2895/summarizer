@@ -11,9 +11,11 @@
   the Apple character, but use quieter chrome, a strict 4px rhythm, lighter type hierarchy, one blue
   accent, semantic green/red only, flatter surfaces and the genuine video thumbnail as the single
   rich visual moment. Preserve product structure and behavior; this is a polish pass, not a redesign.
-- Visual source of truth: `../../docs/assets/web-v1-fluid-knowledge-review-mobile.png`.
-- This project is the responsive Web/PC adaptation. Desktop uses a navigation rail, central review
-  workspace and contextual side panel; mobile collapses to one column with bottom navigation.
+- The annotated Review mock approved on 2026-11-28 is recorded in `design-qa.md`. The original
+  mobile Fluid Knowledge direction is documented in `../../docs/assets/web-v1-fluid-knowledge-review-mobile.png`.
+- Use Geist for all web typography, including form controls, compact labels and reading text.
+- This project is the responsive Web/PC adaptation. Desktop uses a navigation rail and a two-column
+  Review card. Mobile stacks the card content and uses bottom navigation.
 - Use the real YouTube thumbnail supplied by video metadata whenever it is available. Generated
   imagery is fallback-only.
 - For playlist prototypes, use the current long Markdown summaries under `output/videos/` as the
@@ -29,6 +31,13 @@
 - In the large reading view, keep the unique video Note visible beside the summary on desktop and
   tablet. On mobile, expose the same Note and contextual AI tools in a bottom sheet; do not squeeze
   them into a second column.
+- The annotated reading sheet starts at the video title and uses a floating active tab without a
+  rule underneath. Align the side panel with the top of the reading column and place the bare close
+  icon inside the panel. Keep the 44 × 44 px hit area and turn the icon blue on hover. Title the
+  side panel and mobile sheet `Espace de travail` in the default ink color. Drop the local
+  provenance banner, the selection hint above the summary, the routine save message and the
+  conversation count. Keep one context hint near the question and pin its actions below the
+  scrollable Note and replies when the viewport height allows it.
 - A user can select a summary passage, ask Gemini to deepen it, then explicitly copy the answer or
   add it to the Note. Gemini calls stay server-side and use the existing Python client. The ChatGPT
   fallback copies a bounded prompt and opens the official ChatGPT site; do not invent an unsupported
@@ -145,19 +154,24 @@
   saturated color, particles or continuous spins. On reduced motion, keep one static layer and hide
   the secondary layer. Do not add an external WebGL/runtime dependency or republish the free Unicorn
   scene. Reconsider Unicorn only after explicit validation of a watermark-free licensed output.
-- The 2026-11-15 premium-refinement test uses the second generated Review direction: one unified
-  desktop surface contains the existing video card and a macOS-style right inspector, while the
-  decision row remains directly below. Keep the existing `current / total` plus percentage progress
-  chip exactly as-is; do not replace it with the generated mock's ready/reviewed/kept counters. The
-  test is deliberately reversible through `REVIEW_LAYOUT_VARIANT` in `src/App.jsx`: the URL query
-  `?reviewLayout=legacy` restores the prior desktop composition without touching data, swipe, notes
-  or history.
-  The selected test also permits a restrained blue emphasis on the desktop Keep button while Discard
-  stays neutral and Undo tertiary. Tablet and mobile retain their existing responsive composition.
-- Keep a visible `Actions possibles` section directly beside the Review card, underneath `À retenir`.
-  It exposes the concrete actions extracted from the video sheet's `## Actions possibles` section,
-  not the Review controls or keyboard shortcuts. Never invent an action when the source section is
-  absent; show an explicit empty state instead.
+- The 2026-11-28 Review design puts the actual playlist name, analysis status and `current / total`
+  plus percentage above one card. The first ready card replaces the preparation state in place.
+  Use the true thumbnail at full height on the left, with no duration badge. Keep the summary,
+  `À retenir` and `Actions possibles` in the right column. Let that content scroll when it exceeds
+  the card height. Keep `Ouvrir la fiche` anchored at the bottom with a trailing chevron and place
+  the decision row below the card. On mobile, place the thumbnail above the reading area.
+  `?reviewLayout=legacy` exposes the previous composition for the same Review session.
+- `Actions possibles` presents actions extracted from the corresponding section of the video sheet.
+  Show the explicit empty state when there are no source actions.
+- The latest Home refinement is vertical: heading and source form first, followed by one preview
+  card. Fill the left column to the height of the title, summary and details on the right. Use a
+  centered crop of the corresponding video's thumbnail or fill the slot with the unavailable state.
+  Analysis updates the preview in place. The Transcript logo opens the top of Home on every viewport.
+  Review and History occupy the menu. Home uses `src/assets/summariz-home-pearl-ribbon.webp` through
+  the local ambient system.
+- Record section changes in native browser history so Back, Forward and the trackpad navigation
+  gesture revisit Home, Review and History. Preserve the current Review card and its decisions.
+  Leave modifier-arrow shortcuts to the browser and keep plain arrows and card drags for decisions.
 
 Run the local server yourself and open the preview in the browser available to this environment. Do not give the user server-start instructions when you can run it.
 
