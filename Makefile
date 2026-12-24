@@ -1,4 +1,4 @@
-.PHONY: ci format lint types test secrets audit fix
+.PHONY: ci format lint types test secrets audit fix lock
 
 # Tout ce que la CI exige, dans le même ordre.
 ci: format lint types secrets test
@@ -28,3 +28,8 @@ audit:
 fix:
 	black src tests
 	ruff check src tests --fix
+
+# Fige aussi les bibliothèques indirectes, pour Python 3.11 et plus, sur Mac et Linux.
+lock:
+	uv pip compile requirements.in --universal --python-version 3.11 --no-header --upgrade -o requirements.txt
+	uv pip compile requirements-dev.in --universal --python-version 3.11 --no-header --upgrade -o requirements-dev.txt

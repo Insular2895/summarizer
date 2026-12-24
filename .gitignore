@@ -42,6 +42,7 @@ output/graphipy_ready/*
 !output/books/.gitkeep
 !output/graphipy_ready/.gitkeep
 !requirements.txt
+!requirements*.in
 !requirements-dev.txt
 !requirements-pdf.txt
 !requirements-pdf-ocrmypdf.txt
