@@ -1,0 +1,58 @@
+{
+  "name": "summarizer",
+  "socle": "1.4.0",
+  "stack": "python-service",
+  "database": "none",
+  "defaultLanguage": "fr",
+  "layers": {},
+  "ignore": [],
+  "shared": {
+    ".github/dependabot.yml": "ae6d19d0092bd691a2737f6d68b04529e3166d88d828a795727bfeaaf1fa50e8",
+    ".github/workflows/conformity.yml": "10df8b55c732eac6f4312da03fa46ebbe88114472060d36df9d94ca239129969",
+    ".github/workflows/socle-update.yml": "67de2efdc346a19a4195f2299ef97fee2d61eeae8387be3e2e7e58a3cbc4b315"
+  },
+  "distribution": "external",
+  "map": {
+    "text": [
+      "prompts",
+      "src/domains/summaries/reading_instructions.py"
+    ],
+    "colour": {
+      "none": "aucune interface graphique"
+    },
+    "animation": {
+      "none": "aucune interface graphique"
+    },
+    "action": [
+      "src/cli",
+      "src/integration"
+    ],
+    "algorithm": [
+      "src/domains/evidence/detection",
+      "src/domains/documents/complexity_rules.py"
+    ],
+    "businessRule": [
+      "src/domains"
+    ],
+    "provider": [
+      "src/providers",
+      "src/adapters"
+    ],
+    "schema": [
+      "schemas"
+    ],
+    "permission": {
+      "none": "un seul utilisateur ; les droits appartiennent à Shell"
+    },
+    "worker": [
+      "src/integration"
+    ],
+    "economicLimit": [
+      "config/settings.yaml",
+      "src/domains/costs"
+    ],
+    "tests": [
+      "tests"
+    ]
+  }
+}

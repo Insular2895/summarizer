@@ -1,0 +1,35 @@
+{
+  "active": "mvp",
+  "profiles": {
+    "mvp": {
+      "label": "MVP_FREE",
+      "purpose": "Aucun revenu, même avec des utilisateurs gratuits actifs. Descend à zéro.",
+      "scaling": { "min": 0, "max": 2 },
+      "monthlyCapEur": 0,
+      "paidResources": [],
+      "onLimit": "suspend"
+    },
+    "starter": {
+      "label": "GROWTH_USAGE",
+      "purpose": "Premiers clients. Paiement à l'usage, sous plafond, si la gratuité ne suffit plus.",
+      "scaling": { "min": 0, "max": 4 },
+      "monthlyCapEur": 10,
+      "dailyCapEur": 1,
+      "perTenantDailyCapEur": 0.5,
+      "perUserDailyCapEur": 0.25,
+      "paidResources": ["instance"],
+      "onLimit": "queue"
+    },
+    "growth": {
+      "label": "PRODUCTION_RESILIENT",
+      "purpose": "Plusieurs centaines d'utilisateurs, après un test de charge représentatif.",
+      "scaling": { "min": 1, "max": 12 },
+      "monthlyCapEur": 100,
+      "dailyCapEur": 8,
+      "perTenantDailyCapEur": 2,
+      "perUserDailyCapEur": 1,
+      "paidResources": ["instance", "base gérée"],
+      "onLimit": "queue"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import subprocess
 from pathlib import Path
 
-from src.extractors import pdf_ocrmypdf
+from src.adapters.pdf import ocrmypdf_adapter as pdf_ocrmypdf
 
 
 def test_ocrmypdf_creates_searchable_pdf_then_markdown(tmp_path: Path, monkeypatch) -> None:

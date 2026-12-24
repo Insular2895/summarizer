@@ -1,6 +1,25 @@
 # Changelog
 
-## Unreleased
+## 2.0.0 · 2026-12-24
+
+### À faire après la mise à jour
+- Déclarer prix et budget dans `config/settings.yaml` (voir README, « Prix et budget »). Sans cela, les appels facturables sont refusés ; le travail local continue.
+
+### Corrigé
+- Chaque requête réelle est comptée, répétitions et relances comprises, pour Gemini, Anthropic et les services compatibles OpenAI.
+- Le budget mensuel bloque avant l'envoi. Il n'était qu'affiché.
+- `max_visual_calls_per_document` limite les requêtes, plus les éléments : un long document peut donc avoir moins de vérifications visuelles qu'avant.
+- `cleanup --cache` n'efface plus le journal des dépenses.
+- Une connexion coupée n'arrête plus le traitement du document : le travail local est gardé.
+- Anthropic respecte `LLM_MODEL_*` et signale un quota épuisé.
+
+### Changé
+- Moteur rangé par domaines ([ARCHITECTURE](docs/ARCHITECTURE.md)). Commandes, menu, lanceurs, fichiers produits et demandes envoyées à l'IA restent identiques.
+- Preuves d'un document produites environ trois fois plus vite.
+- Dépendances fixées ; `beautifulsoup4`, `markdownify` et `pydantic`, jamais utilisés, sont retirés.
+
+### Ajouté
+- Lancement par un autre programme : [CONTRACTS](docs/CONTRACTS.md).
 
 ### Added
 - Gemini summarization pipeline.

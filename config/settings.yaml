@@ -38,12 +38,15 @@ graphipy:
 
 usage:
   log_path: "cache/jobs/gemini_usage.jsonl"
+  # Un appel facturable n'est envoyé que si son prix et un budget mensuel sont connus.
+  # Un modèle local (localhost) n'est jamais bloqué : il ne facture rien.
   monthly_budget_usd: null
-  # Fill this only if you want local cost estimates.
-  # Prices change over time, so they are intentionally not hardcoded here.
-  # Example:
+  max_requests_per_day: null
+  max_tokens_per_day: null
+  # Dollars par million de jetons, à recopier depuis la page de prix du fournisseur.
+  # Offre gratuite : écrire 0 et 0, aucun budget n'est alors demandé.
   # model_prices_per_1m:
   #   gemini-2.5-flash:
-  #     input: 0.0
-  #     output: 0.0
+  #     input: 0
+  #     output: 0
   model_prices_per_1m: {}

@@ -1,5 +1,6 @@
-from src.extractors import pdf_analyzer
-from src.extractors.pdf_analyzer import PdfComplexity, choose_engine_order
+from src.adapters.pdf import engines_adapter as pdf_analyzer
+from src.domains.documents.complexity_rules import PdfComplexity
+from src.domains.documents.engine_rules import choose_engine_order
 
 
 def test_choose_text_for_simple_extractable_pdf() -> None:

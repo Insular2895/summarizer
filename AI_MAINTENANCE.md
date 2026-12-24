@@ -53,14 +53,10 @@ PDF
 
 Modules importants :
 
-- `src/extractors/pdf_text.py`
-- `src/extractors/pdf_mineru.py`
-- `src/extractors/pdf_marker.py`
-- `src/extractors/pdf_ocrmypdf.py`
-- `src/converters/markdown_cleaner.py`
-- `src/converters/token_counter.py`
-- `src/summarizers/pdf_summarizer.py`
-- `src/pipeline.py`
+- `src/domains/documents/` : le parcours et le choix du moteur
+- `src/adapters/pdf/` : pypdf, MinerU, Marker, OCRmyPDF, Tesseract, rendu des pages
+- `src/domains/evidence/` : preuves, contrôles, relecture
+- `src/domains/summaries/` : demandes envoyées à l'IA
 
 Regle de debug :
 
@@ -97,11 +93,9 @@ URL ou playlist
 
 Modules importants :
 
-- `src/extractors/youtube.py`
-- `src/converters/srt_to_text.py`
-- `src/summarizers/video_summarizer.py`
-- `src/storage/manifest.py`
-- `src/pipeline.py`
+- `src/domains/videos/` : une vidéo, une playlist, un dossier
+- `src/adapters/youtube_adapter.py` : yt-dlp
+- `src/storage/job_repository.py` : avancement
 
 Regles obligatoires :
 
@@ -124,15 +118,17 @@ Commandes utiles :
 
 Modules importants :
 
-- `src/llm/gemini_client.py`
-- `src/llm/model_router.py`
-- `src/llm/rate_limiter.py`
+- `src/providers/` : Gemini, Anthropic, OpenAI et compatibles
+- `src/domains/models/` : choix du modèle, découpage
+- `src/domains/costs/` : prix, budget, comptage
 - `prompts/video_summary.md`
 - `prompts/pdf_knowledge.md`
 
 Regles :
 
 - Les tests ne doivent jamais appeler Gemini.
+- Tout appel passe par `CallMeter` : jamais de requete directe a un fournisseur.
+- Ne jamais inventer un prix. Un prix inconnu bloque l'appel.
 - Ne pas afficher la cle API dans les logs.
 - En cas de quota ou timeout, sauvegarder l'etat du job si possible.
 - Ne pas envoyer un contenu vide ou manifestement mal extrait a Gemini.
@@ -155,11 +151,7 @@ git status --short
 
 3. Isoler le module responsable.
 
-- Bug extraction PDF : regarder `src/extractors/`.
-- Bug nettoyage : regarder `src/converters/`.
-- Bug modele/prompt : regarder `src/llm/` et `src/summarizers/`.
-- Bug suppression/cache/output : regarder `src/storage/`.
-- Bug CLI : regarder `src/cli.py`.
+Voir [docs/WHERE-TO-CHANGE.md](docs/WHERE-TO-CHANGE.md) et [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 4. Corriger petit.
 

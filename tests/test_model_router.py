@@ -1,5 +1,5 @@
-from src.config import ModelConfig
-from src.llm.model_router import ModelRouter
+from src.domains.models.model_contract import ModelConfig
+from src.domains.models.routing_rules import ModelRouter
 
 
 def test_model_router_video_simple_and_dense() -> None:

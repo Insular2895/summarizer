@@ -1,7 +1,7 @@
 import subprocess
 from pathlib import Path
 
-from src.extractors import pdf_mineru
+from src.adapters.pdf import mineru_adapter as pdf_mineru
 
 
 def test_mineru_uses_pipeline_ocr_and_max_pages(tmp_path: Path, monkeypatch) -> None:
@@ -24,7 +24,9 @@ def test_mineru_uses_pipeline_ocr_and_max_pages(tmp_path: Path, monkeypatch) -> 
         return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(pdf_mineru.subprocess, "run", fake_run)
-    monkeypatch.setattr(pdf_mineru, "_find_markdown", lambda output_dir: output_dir / "book.md")
+    monkeypatch.setattr(
+        pdf_mineru, "largest_markdown", lambda output_dir, _engine: output_dir / "book.md"
+    )
 
     result = pdf_mineru.extract_pdf_with_mineru(pdf_path, tmp_path / "cache", max_pages=10)
 

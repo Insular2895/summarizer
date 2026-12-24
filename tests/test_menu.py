@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from src.menu import build_pdf_command, discover_pdf_files
+from src.cli.menu.pdf_menu import build_pdf_command, discover_pdf_files
 
 
 def test_discover_pdf_files_returns_sorted_pdfs(tmp_path: Path) -> None:

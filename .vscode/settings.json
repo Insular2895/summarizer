@@ -37,7 +37,7 @@
     "runpdf": true,
     "runyoutube": true,
     "pdf-evidence": true,
-    "Readme.md": true,
+    "README.md": true,
     "summarizer": true,
     "src": true,
     "tests": true,

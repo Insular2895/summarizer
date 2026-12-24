@@ -197,7 +197,7 @@ offer_pdf_engine_install() {
   plan="$("$PYTHON_BIN" - "$pdf_path" <<'PY'
 from pathlib import Path
 import sys
-from src.extractors.pdf_analyzer import build_pdf_engine_plan
+from src.adapters.pdf.engines_adapter import build_pdf_engine_plan
 
 path = Path(sys.argv[1])
 result = build_pdf_engine_plan(path)
