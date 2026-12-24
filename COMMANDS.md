@@ -290,13 +290,27 @@ output/graphipy_ready/
 cache/jobs/
 ```
 
-## Usage Gemini
+## Consommation et budget
+
+Avant le premier appel facturable, indiquer le prix du modèle et un budget dans `config/settings.yaml`. Sans cela, l'appel n'est pas envoyé ; la transcription et les preuves locales sont produites.
+
+```yaml
+usage:
+  monthly_budget_usd: 5        # à choisir ; inutile si tout est à 0
+  model_prices_per_1m:
+    gemini-2.5-flash:
+      input: 0                 # 0 et 0 avec une clé gratuite
+      output: 0                # sinon, recopier la page de prix du fournisseur
+```
+
+Déclarer chaque modèle utilisé dans `config/models.yaml`. Un modèle local (Ollama, LM Studio) n'a rien à déclarer.
+
 
 ```bash
 python3.11 -m src.cli usage
 ```
 
-Le log local est dans :
+Le journal contient chaque requête réelle, répétitions comprises. `cleanup` ne l'efface pas :
 
 ```txt
 cache/jobs/gemini_usage.jsonl

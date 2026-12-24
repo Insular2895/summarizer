@@ -2,7 +2,7 @@
   "name": "summarizer",
   "socle": "1.4.0",
   "stack": "python-service",
-  "database": "sqlite",
+  "database": "none",
   "defaultLanguage": "fr",
   "layers": {},
   "ignore": [],
@@ -11,5 +11,48 @@
     ".github/workflows/conformity.yml": "7e909f4fb5fbf6a2e5bdfe99b2d0f81edf549918aaffdebcb1bba63f159d4ba7",
     ".github/workflows/socle-update.yml": "67de2efdc346a19a4195f2299ef97fee2d61eeae8387be3e2e7e58a3cbc4b315"
   },
-  "distribution": "external"
+  "distribution": "external",
+  "map": {
+    "text": [
+      "prompts",
+      "src/domains/summaries/reading_instructions.py"
+    ],
+    "colour": {
+      "none": "aucune interface graphique"
+    },
+    "animation": {
+      "none": "aucune interface graphique"
+    },
+    "action": [
+      "src/cli",
+      "src/integration"
+    ],
+    "algorithm": [
+      "src/domains/evidence/detection",
+      "src/domains/documents/complexity_rules.py"
+    ],
+    "businessRule": [
+      "src/domains"
+    ],
+    "provider": [
+      "src/providers",
+      "src/adapters"
+    ],
+    "schema": [
+      "schemas"
+    ],
+    "permission": {
+      "none": "un seul utilisateur ; les droits appartiennent à Shell"
+    },
+    "worker": [
+      "src/integration"
+    ],
+    "economicLimit": [
+      "config/settings.yaml",
+      "src/domains/costs"
+    ],
+    "tests": [
+      "tests"
+    ]
+  }
 }

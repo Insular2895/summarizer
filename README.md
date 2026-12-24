@@ -70,6 +70,21 @@ elles ne seront pas activées.
 GEMINI_API_KEY=ta_cle_api_gemini
 ```
 
+## Prix et budget
+
+Avant le premier appel facturable, indiquer le prix du modèle et un budget dans `config/settings.yaml`. Sans cela, l'appel n'est pas envoyé ; la transcription et les preuves locales sont produites.
+
+```yaml
+usage:
+  monthly_budget_usd: 5        # à choisir ; inutile si tout est à 0
+  model_prices_per_1m:
+    gemini-2.5-flash:
+      input: 0                 # 0 et 0 avec une clé gratuite
+      output: 0                # sinon, recopier la page de prix du fournisseur
+```
+
+Déclarer chaque modèle utilisé dans `config/models.yaml`. Un modèle local (Ollama, LM Studio) n'a rien à déclarer.
+
 ## Quelle IA utiliser ?
 
 Le projet est aujourd'hui configuré et testé avec **Gemini**. Il suffit de renseigner

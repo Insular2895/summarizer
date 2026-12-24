@@ -1,0 +1,304 @@
+{
+ "introduction": "Moteur Summariz, mission du 24 décembre 2026, sections 26 à 41, même numéro.",
+ "statuses": {
+  "VERIFIED": "fait, et un contrôle ou un test l'a prouvé",
+  "IMPLEMENTED": "fait, validation incomplète",
+  "PARTIAL": "une partie manque",
+  "BLOCKED": "dépend d'un accès ou d'une décision",
+  "TODO": "pas commencé",
+  "DEFERRED": "reporté par décision"
+ },
+ "expected": [
+  "S-26",
+  "S-27",
+  "S-28",
+  "S-29",
+  "S-30",
+  "S-31",
+  "S-34",
+  "S-35",
+  "S-35b",
+  "S-35c",
+  "S-35d",
+  "S-36",
+  "S-37",
+  "S-37b",
+  "S-38",
+  "S-39",
+  "S-40",
+  "S-41"
+ ],
+ "sections": [
+  {
+   "prefix": "S-",
+   "title": "Moteur Summariz",
+   "note": ""
+  }
+ ],
+ "rows": [
+  {
+   "id": "S-26",
+   "requirement": "Branche dédiée, périmètre du moteur",
+   "status": "VERIFIED",
+   "implementation": "Branche depuis `main` ; la branche web reste intacte",
+   "files": [
+    "docs/FUTURE-INTERFACE.md"
+   ],
+   "tests": "essai de fusion",
+   "proof": "15 conflits mesurés, portage décrit",
+   "exceptions": "",
+   "blocker": "",
+   "next": ""
+  },
+  {
+   "id": "S-27",
+   "requirement": "Reprise du dossier de migration",
+   "status": "VERIFIED",
+   "implementation": "Étapes S1 à S7 suivies, un commit par nature de changement",
+   "files": [
+    "design-intelligence: docs/SUMMARIZ-MIGRATION.md",
+    "docs/ARCHITECTURE.md"
+   ],
+   "tests": "historique Git",
+   "proof": "déplacement seul : 235 définitions avant et après",
+   "exceptions": "",
+   "blocker": "",
+   "next": ""
+  },
+  {
+   "id": "S-28",
+   "requirement": "Interfaces existantes préservées",
+   "status": "VERIFIED",
+   "implementation": "15 commandes et leurs options, menu, lanceurs, Docker, formats, demandes à l'IA",
+   "files": [
+    "tests/characterization/test_characterization.py",
+    "tests/characterization/reference.json"
+   ],
+   "tests": "tests/characterization/test_characterization.py",
+   "proof": "références identiques, sauf journal et deux compteurs corrigés",
+   "exceptions": "`Readme.md` devient `README.md`",
+   "blocker": "",
+   "next": ""
+  },
+  {
+   "id": "S-29",
+   "requirement": "Tests avant refactoring",
+   "status": "VERIFIED",
+   "implementation": "Neuf parcours par la ligne de commande, puis OCR réel",
+   "files": [
+    "tests/characterization/test_characterization.py"
+   ],
+   "tests": "tests/characterization/test_characterization.py",
+   "proof": "écrits et passés sur le code d'origine",
+   "exceptions": "",
+   "blocker": "",
+   "next": ""
+  },
+  {
+   "id": "S-30",
+   "requirement": "Risques économiques",
+   "status": "VERIFIED",
+   "implementation": "Réservation du maximum, comptage de chaque requête, refus sans prix ou budget, trois fournisseurs",
+   "files": [
+    "src/domains/costs/call_meter_service.py",
+    "src/storage/usage_repository.py",
+    "src/providers/http_transport.py"
+   ],
+   "tests": "tests/costs",
+   "proof": "refus, erreurs, délais, répétitions, concurrence, réponses invalides, quota, budget, reprise",
+   "exceptions": "",
+   "blocker": "",
+   "next": ""
+  },
+  {
+   "id": "S-31",
+   "requirement": "Refactoring intégral",
+   "status": "VERIFIED",
+   "implementation": "Domaines autonomes, outils reçus en paramètre",
+   "files": [
+    "src/composition.py",
+    "src/domains/evidence/evidence_service.py"
+   ],
+   "tests": "tests/test_architecture.py",
+   "proof": "aucun import de la machine dans un domaine",
+   "exceptions": "",
+   "blocker": "",
+   "next": ""
+  },
+  {
+   "id": "S-34",
+   "requirement": "Algorithmes préservés",
+   "status": "VERIFIED",
+   "implementation": "Comparaison de l'ancien et du nouveau code sur entrées générées",
+   "files": [
+    "src/domains/evidence/validation/status_rules.py",
+    "src/domains/evidence/detection/detection_rules.py"
+   ],
+   "tests": "comparaison hors dépôt",
+   "proof": "84 016 résultats identiques, messages d'erreur compris",
+   "exceptions": "Encre rouge : calcul plus rapide, résultat identique",
+   "blocker": "",
+   "next": ""
+  },
+  {
+   "id": "S-35",
+   "requirement": "Non-régression : texte, OCR, pages, chiffres, budgets, concurrence, temps, mémoire",
+   "status": "VERIFIED",
+   "implementation": "Suite complète et mesures",
+   "files": [
+    "tests/test_document_service.py",
+    "tests/test_inspection.py",
+    "tests/test_review_refusals.py"
+   ],
+   "tests": "make ci",
+   "proof": "couverture du cœur au-dessus de 90 % ; preuves de 12 pages : 9,5 s puis 3,3 s ; mémoire inchangée",
+   "exceptions": "",
+   "blocker": "",
+   "next": ""
+  },
+  {
+   "id": "S-35b",
+   "requirement": "Exactitude sur un vrai livre annoté",
+   "status": "BLOCKED",
+   "implementation": "Annotation présente, PDF absent",
+   "files": [
+    "tests/golden/pdf_evidence/manifest.json"
+   ],
+   "tests": "",
+   "proof": "le PDF appartient à Lucas et ne doit pas être publié",
+   "exceptions": "",
+   "blocker": "PDF disponible seulement chez Lucas",
+   "next": "lancer `./pdf-evidence score` sur le Mac, avant et après"
+  },
+  {
+   "id": "S-35c",
+   "requirement": "Qualité avec une vraie IA",
+   "status": "BLOCKED",
+   "implementation": "Aucun appel payant",
+   "files": [
+    "docs/ROADMAP.md"
+   ],
+   "tests": "",
+   "proof": "demandes identiques à l'octet près",
+   "exceptions": "",
+   "blocker": "budget non approuvé",
+   "next": "décision de Lucas : dix documents et un montant"
+  },
+  {
+   "id": "S-35d",
+   "requirement": "MinerU, Marker, OCRmyPDF et YouTube réels",
+   "status": "PARTIAL",
+   "implementation": "Adaptateurs déplacés sans changement de commande",
+   "files": [
+    "src/adapters/pdf/mineru_adapter.py",
+    "src/adapters/youtube_adapter.py"
+   ],
+   "tests": "tests/test_pdf_mineru.py",
+   "proof": "commandes vérifiées, outils simulés",
+   "exceptions": "",
+   "blocker": "",
+   "next": "un essai de chacun sur le Mac"
+  },
+  {
+   "id": "S-36",
+   "requirement": "Dette",
+   "status": "VERIFIED",
+   "implementation": "38 points bloquants avant, 0 après, sans exception",
+   "files": [
+    "sei-baseline.json"
+   ],
+   "tests": "sei check",
+   "proof": "contrôle du socle 1.4.0",
+   "exceptions": "",
+   "blocker": "",
+   "next": ""
+  },
+  {
+   "id": "S-37",
+   "requirement": "Contrat pour Shell",
+   "status": "VERIFIED",
+   "implementation": "Demande, résultat, erreurs, coût, isolation des clients",
+   "files": [
+    "src/integration/__main__.py",
+    "docs/CONTRACTS.md"
+   ],
+   "tests": "tests/test_integration_contract.py",
+   "proof": "deux clients et une IA simulée",
+   "exceptions": "",
+   "blocker": "",
+   "next": "essai avec le vrai worker de Shell quand Lucas le décide"
+  },
+  {
+   "id": "S-37b",
+   "requirement": "Progression chiffrée, annulation propre, reprise d'un PDF",
+   "status": "TODO",
+   "implementation": "Manques décrits",
+   "files": [
+    "docs/CONTRACTS.md"
+   ],
+   "tests": "",
+   "proof": "",
+   "exceptions": "",
+   "blocker": "",
+   "next": "à faire quand un écran ou un worker en a besoin"
+  },
+  {
+   "id": "S-38",
+   "requirement": "Refonte graphique",
+   "status": "DEFERRED",
+   "implementation": "Reportée par décision de Lucas",
+   "files": [
+    "docs/FUTURE-INTERFACE.md"
+   ],
+   "tests": "",
+   "proof": "aucun écran modifié",
+   "exceptions": "",
+   "blocker": "Décision explicite de Lucas du 24 décembre 2026",
+   "next": "séance avec Lucas et ChatGPT"
+  },
+  {
+   "id": "S-39",
+   "requirement": "Inventaire pour la future interface",
+   "status": "VERIFIED",
+   "implementation": "Besoins, données disponibles, composants réutilisables et manquants",
+   "files": [
+    "docs/FUTURE-INTERFACE.md"
+   ],
+   "tests": "revue du document",
+   "proof": "dix besoins",
+   "exceptions": "",
+   "blocker": "",
+   "next": ""
+  },
+  {
+   "id": "S-40",
+   "requirement": "CI bloquante",
+   "status": "IMPLEMENTED",
+   "implementation": "Format, règles, types, secrets, tests, couverture, vulnérabilités, image Docker",
+   "files": [
+    ".github/workflows/ci.yml",
+    "Makefile"
+   ],
+   "tests": "make ci",
+   "proof": "passe localement",
+   "exceptions": "",
+   "blocker": "",
+   "next": "constater le résultat sur GitHub"
+  },
+  {
+   "id": "S-41",
+   "requirement": "Contrôle du socle dans la CI",
+   "status": "BLOCKED",
+   "implementation": "Workflow prêt, socle lu sans copie",
+   "files": [
+    ".github/workflows/conformity.yml",
+    "sei.json"
+   ],
+   "tests": "sei check local",
+   "proof": "0 violation en local",
+   "exceptions": "",
+   "blocker": "secret `SOCLE_READ_TOKEN` à créer par Lucas",
+   "next": "créer le secret"
+  }
+ ]
+}
