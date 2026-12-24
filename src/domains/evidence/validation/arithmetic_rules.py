@@ -24,7 +24,7 @@ def check_arithmetic_expressions(text: str) -> list[str]:
         except InvalidOperation:
             continue
         expected = left * right
-        precision = max(0, -observed.as_tuple().exponent)
+        precision = max(0, -int(observed.as_tuple().exponent))
         tolerance = Decimal("1").scaleb(-precision) / 2
         if abs(expected - observed) > tolerance:
             alerts.append("arithmetic_check_failed")

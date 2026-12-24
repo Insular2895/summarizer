@@ -99,7 +99,7 @@ def _formula(bbox: BoundingBox, text: str, layout: PageLayout) -> Finding | None
     # duplicate evidence and can hide the surrounding structure.
     if not FORMULA_RE.search(text) or GREEK_VALUE_RE.match(text):
         return None
-    candidate = {
+    candidate: dict[str, Any] = {
         "raw_ocr": text,
         "latex_candidate": None,
         "plain_text_candidate": None,

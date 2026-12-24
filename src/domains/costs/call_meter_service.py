@@ -54,6 +54,21 @@ class CallMeter:
         self.ledger, self.prices, self.limits, self.clock = ledger, prices, limits, clock
         self.max_requests = max_requests
         self.requests = 0
+        self.spent_usd = 0.0
+        self._parent: CallMeter | None = None
+
+    def limited(self, max_requests: int) -> CallMeter:
+        """Même journal et même budget, avec une limite de requêtes à part."""
+        meter = CallMeter(
+            self.ledger, self.prices, self.limits, self.clock, max_requests=max_requests
+        )
+        meter._parent = self
+        return meter
+
+    def _add(self, cost: float) -> None:
+        self.spent_usd += cost
+        if self._parent is not None:
+            self._parent._add(cost)
 
     @contextmanager
     def attempt(self, request: CallRequest, *, local: bool = False) -> Iterator[OpenCall]:
@@ -123,6 +138,7 @@ class CallMeter:
         error: str | None,
     ) -> None:
         usage = usage or TokenUsage(reserved.input_tokens, reserved.output_tokens)
+        self._add(cost_usd(price, usage))
         # Sans cette écriture, la réservation reste comptée au maximum : le budget reste sûr.
         with suppress(OSError):
             self.ledger.settle(

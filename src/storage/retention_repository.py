@@ -11,13 +11,15 @@ from src.storage.files_repository import assert_inside
 ALLOWED_DELETE_ROOTS = (project_path("cache"), project_path("output"))
 
 
-def safe_delete(path: Path) -> None:
+def safe_delete(path: Path, roots: tuple[Path, ...] | None = None) -> None:
+    """`roots` : les dossiers `cache/` et `output/` d'un autre espace de travail."""
     resolved = path.resolve()
-    if not any(_is_inside(resolved, root.resolve()) for root in ALLOWED_DELETE_ROOTS):
+    allowed = ALLOWED_DELETE_ROOTS if roots is None else roots
+    if not any(_is_inside(resolved, root.resolve()) for root in allowed):
         raise ValueError(f"Refusing to delete outside cache/ or output/: {resolved}")
     if resolved.is_dir():
         for child in resolved.iterdir():
-            safe_delete(child)
+            safe_delete(child, roots)
         resolved.rmdir()
     elif resolved.exists():
         resolved.unlink()

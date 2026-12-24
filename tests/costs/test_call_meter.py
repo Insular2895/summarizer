@@ -87,6 +87,13 @@ def test_a_document_limit_counts_real_requests(build: Build) -> None:
     assert meter.requests == 2
 
 
+def test_a_document_knows_what_it_cost_in_all(build: Build) -> None:
+    document = build(CostLimits(5.0))
+    spend(document, usage=TokenUsage(100_000, 0))
+    spend(document.limited(1), usage=TokenUsage(200_000, 0))
+    assert document.spent_usd == pytest.approx(0.3)
+
+
 def test_a_damaged_log_blocks_paid_calls_only(build: Build, tmp_path: Path) -> None:
     (tmp_path / "usage.jsonl").write_text("abîmé\n", encoding="utf-8")
     with pytest.raises(CostRefusedError, match="journal"):

@@ -16,6 +16,7 @@ from src.adapters.pdf.tesseract_adapter import read_by_ocr
 from src.adapters.youtube_adapter import YouTubeExtractor
 from src.config.paths import project_path
 from src.config.settings import load_models, load_settings
+from src.domains.costs import CallMeter
 from src.domains.documents import DocumentRequest, DocumentService, DocumentTools
 from src.domains.evidence import (
     EvidenceOptions,
@@ -47,14 +48,21 @@ def evidence_tools(annotations: Path | None = None) -> EvidenceTools:
     )
 
 
+def new_meter() -> CallMeter:
+    """Un compteur par document : `spent_usd` est ce que ce document a coûté."""
+    return create_meter()
+
+
 def evidence_service(
-    options: EvidenceOptions | None = None, reviewer: Reviewer | None = None
+    options: EvidenceOptions | None = None,
+    reviewer: Reviewer | None = None,
+    meter: CallMeter | None = None,
 ) -> EvidenceService:
     """Sans clé configurée, les preuves locales sont produites sans vérification visuelle."""
     options, tools = options or EvidenceOptions(), evidence_tools()
     if reviewer is not None or not options.visual_review_enabled:
         return EvidenceService(tools, options, reviewer)
-    meter = create_meter(max_requests=options.max_visual_calls)
+    meter = (meter or new_meter()).limited(options.max_visual_calls)
     try:
         client = create_llm_client(meter)
     except LLMError:
@@ -68,21 +76,25 @@ def evidence_service(
     )
 
 
-def document_service(progress: Progress) -> DocumentService:
-    cache = project_path("cache", "pdf_md")
+def document_service(
+    progress: Progress, root: Path | None = None, meter: CallMeter | None = None
+) -> DocumentService:
+    """`root` isole les fichiers d'une demande ; par défaut, le dossier du projet."""
+    store = DocumentRepository(root)
+    cache, spending = store.extraction_cache, meter or new_meter()
 
     def collect_evidence(request: DocumentRequest, base: Path) -> TechnicalReviewResult | None:
         settings = load_settings().get("pdf", {}).get("evidence", {})
         if not settings.get("enabled", True):
             return None
         progress("[4/8] Evidence packets et sidecar canonique")
-        service = evidence_service(_evidence_options(settings, request))
+        service = evidence_service(_evidence_options(settings, request), meter=spending)
         return service.run(request.file_path, base, max_pages=request.max_pages)
 
-    summarizer = PdfSummarizer(_summary_tools("pdf_knowledge.md"))
+    summarizer = PdfSummarizer(_summary_tools("pdf_knowledge.md", spending))
     return DocumentService(
         DocumentTools(
-            store=DocumentRepository(),
+            store=store,
             engines={
                 "mineru": lambda r: extract_pdf_with_mineru(r.file_path, cache, r.max_pages),
                 "marker": lambda r: extract_pdf_with_marker(r.file_path, cache),
@@ -125,9 +137,9 @@ def _evidence_options(settings: dict[str, Any], request: DocumentRequest) -> Evi
     )
 
 
-def _summary_tools(prompt: str) -> SummaryTools:
+def _summary_tools(prompt: str, meter: CallMeter | None = None) -> SummaryTools:
     router = ModelRouter(load_models())
-    return SummaryTools(create_llm_client, router, _prompt(prompt), write_text)
+    return SummaryTools(lambda: create_llm_client(meter), router, _prompt(prompt), write_text)
 
 
 def _prompt(name: str) -> str:

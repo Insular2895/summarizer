@@ -58,29 +58,39 @@ def run_pdf_flow(root: Path) -> None:
 def choose_pdf(root: Path) -> Path | None:
     pdfs = discover_pdf_files(root)
     if not pdfs:
-        input_dir = root / "input" / "pdf"
-        input_dir.mkdir(parents=True, exist_ok=True)
-        console.print(
-            "[yellow]Aucun PDF trouvé.[/] Dépose ton fichier dans [cyan]input/pdf/[/], "
-            "puis appuie sur Entrée."
-        )
-        open_folder(input_dir)
-        manual = (
-            Prompt.ask("Chemin direct du PDF (ou Entrée après l'avoir déposé)", default="")
-            .strip()
-            .strip('"')
-            .strip("'")
-        )
+        manual = _ask_for_a_file(root)
         if manual:
-            candidate = Path(manual).expanduser()
-            return candidate if is_pdf(candidate) else invalid_pdf(candidate)
+            return _checked(Path(manual).expanduser())
         pdfs = discover_pdf_files(root)
-        if not pdfs:
-            console.print("[yellow]Toujours aucun PDF. Le job est annulé.[/]")
-            return None
+    if not pdfs:
+        console.print("[yellow]Toujours aucun PDF. Le job est annulé.[/]")
+        return None
     if len(pdfs) == 1:
         console.print(f"PDF détecté : [cyan]{pdfs[0]}[/]")
         return pdfs[0]
+    return _choose_in_list(root, pdfs)
+
+
+def _ask_for_a_file(root: Path) -> str:
+    input_dir = root / "input" / "pdf"
+    input_dir.mkdir(parents=True, exist_ok=True)
+    console.print(
+        "[yellow]Aucun PDF trouvé.[/] Dépose ton fichier dans [cyan]input/pdf/[/], "
+        "puis appuie sur Entrée."
+    )
+    open_folder(input_dir)
+    answer = Prompt.ask("Chemin direct du PDF (ou Entrée après l'avoir déposé)", default="")
+    return answer.strip().strip('"').strip("'")
+
+
+def _checked(path: Path) -> Path | None:
+    if path.is_file() and path.suffix.lower() == ".pdf":
+        return path
+    console.print(f"[red]PDF introuvable ou extension invalide : {path}[/]")
+    return None
+
+
+def _choose_in_list(root: Path, pdfs: list[Path]) -> Path:
     table = Table(title="PDF détectés")
     table.add_column("#", justify="right")
     table.add_column("Fichier")
@@ -89,15 +99,6 @@ def choose_pdf(root: Path) -> Path | None:
     console.print(table)
     choice = Prompt.ask("Choisir un PDF", choices=[str(i) for i in range(1, len(pdfs) + 1)])
     return pdfs[int(choice) - 1]
-
-
-def is_pdf(path: Path) -> bool:
-    return path.is_file() and path.suffix.lower() == ".pdf"
-
-
-def invalid_pdf(path: Path) -> None:
-    console.print(f"[red]PDF introuvable ou extension invalide : {path}[/]")
-    return None
 
 
 def choose_pdf_mode() -> str:

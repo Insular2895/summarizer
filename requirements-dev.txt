@@ -1,6 +1,9 @@
-pytest
-black
-ruff
-mypy
-detect-secrets
-pre-commit
+-r requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0
+black==26.12.0
+ruff==0.17.8
+mypy==2.5.0
+types-PyYAML==6.0.12.20261223
+detect-secrets==1.5.0
+pip-audit==2.10.1

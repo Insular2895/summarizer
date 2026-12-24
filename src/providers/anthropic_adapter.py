@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import base64
-import json
 import os
 import urllib.error
 from pathlib import Path
@@ -15,6 +14,7 @@ from src.config.paths import project_path
 from src.domains.costs import CallMeter, CallRequest
 from src.domains.models import LLMError, LLMInvalidJsonError, LLMQuotaError, ModelConfig
 from src.providers.http_transport import TRANSPORT_ERRORS, input_tokens_at_most, post_json
+from src.providers.json_answer import parse_json_object
 from src.providers.metering import create_meter
 from src.providers.model_override import effective_model_config
 from src.providers.openai_adapter import OpenAICompatibleClient
@@ -104,12 +104,9 @@ class AnthropicClient(OpenAICompatibleClient):
         )
         text = _extract_anthropic_text(response)
         try:
-            value = json.loads(text.removeprefix("```json").removesuffix("```").strip())
-        except json.JSONDecodeError as exc:
+            return parse_json_object(text)
+        except ValueError as exc:
             raise LLMInvalidJsonError(f"Anthropic returned invalid JSON: {exc}") from exc
-        if not isinstance(value, dict):
-            raise LLMInvalidJsonError("Anthropic JSON response must be an object.")
-        return value
 
 
 def _extract_anthropic_text(response: dict[str, Any]) -> str:

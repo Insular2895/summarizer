@@ -1,0 +1,29 @@
+.PHONY: ci format lint types test secrets audit fix
+
+# Tout ce que la CI exige, dans le même ordre.
+ci: format lint types secrets test
+
+format:
+	black --check src tests
+
+lint:
+	ruff check src tests
+
+types:
+	mypy
+
+# Le cœur : ce qui dépense, ce qui accepte un chiffre, ce qui efface.
+CRITICAL = src/domains/*,src/storage/*,src/providers/*
+test:
+	pytest -q --cov --cov-report=term
+	coverage report --include="$(CRITICAL)" --fail-under=90 --format=total
+
+secrets:
+	git ls-files -z | xargs -0 detect-secrets-hook --baseline .secrets.baseline
+
+audit:
+	pip-audit -r requirements.txt
+
+fix:
+	black src tests
+	ruff check src tests --fix

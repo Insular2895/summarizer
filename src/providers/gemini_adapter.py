@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 import time
 from dataclasses import dataclass
@@ -15,8 +14,15 @@ from google.genai import types
 
 from src.config.paths import project_path
 from src.domains.costs import CallMeter, CallRequest, CostRefusedError, TokenUsage
-from src.domains.models import LLMError, LLMInvalidJsonError, LLMQuotaError, ModelConfig
+from src.domains.models import (
+    LLMError,
+    LLMInvalidJsonError,
+    LLMQuotaError,
+    ModelConfig,
+    is_quota_exhaustion,
+)
 from src.providers.http_transport import input_tokens_at_most
+from src.providers.json_answer import parse_json_object
 from src.providers.metering import create_meter
 from src.providers.model_override import effective_model_config
 from src.providers.rate_limiter import RateLimiter
@@ -94,8 +100,8 @@ class GeminiClient:
         at_most = input_tokens_at_most(prompt + content, image_paths)
         text = self._send(contents, settings, model_config, at_most, "Gemini multimodal")
         try:
-            return _parse_json_object(text)
-        except (GeminiError, json.JSONDecodeError) as exc:
+            return parse_json_object(text)
+        except ValueError as exc:
             raise GeminiInvalidJsonError(f"Gemini returned invalid JSON: {exc}") from exc
 
     def _send(
@@ -122,10 +128,10 @@ class GeminiClient:
                 raise
             except Exception as exc:
                 last_error = exc
-                if _is_quota_exhaustion(exc) or attempt >= self.retries:
+                if is_quota_exhaustion(exc) or attempt >= self.retries:
                     break
                 time.sleep(2**attempt)
-        error_type = GeminiQuotaError if _is_quota_exhaustion(last_error) else GeminiError
+        error_type = GeminiQuotaError if is_quota_exhaustion(last_error) else GeminiError
         raise error_type(f"{label} request failed: {last_error}") from last_error
 
     def _send_once(
@@ -159,25 +165,3 @@ def _announced_usage(response: Any) -> TokenUsage | None:
         return None
     produced = [getattr(usage, name, None) for name in OUTPUT_COUNTS]
     return TokenUsage(entry, sum(count for count in produced if isinstance(count, int)))
-
-
-def _parse_json_object(text: str) -> dict[str, Any]:
-    candidate = text.strip()
-    if candidate.startswith("```"):
-        candidate = candidate.removeprefix("```json").removeprefix("```")
-        candidate = candidate.removesuffix("```").strip()
-    value = json.loads(candidate)
-    if not isinstance(value, dict):
-        raise GeminiError("Gemini JSON response must be an object.")
-    return value
-
-
-def _is_quota_exhaustion(error: object) -> bool:
-    """Recognize hard quota failures so callers do not waste retries or requests."""
-    message = str(error).lower()
-    return (
-        "resource_exhausted" in message
-        or "quota exceeded" in message
-        or "quota metric" in message
-        or "free_tier_requests" in message
-    )

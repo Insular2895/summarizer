@@ -177,3 +177,32 @@ def test_gemini_stops_on_quota_and_on_refused_cost(tmp_path: Path) -> None:
     with pytest.raises(CostRefusedError):
         client.generate("Résume", "texte", MODEL)
     assert models.received == 0
+
+
+@pytest.mark.parametrize(
+    ("client", "answer"), [(OpenAICompatibleClient, OPENAI), (AnthropicClient, ANTHROPIC)]
+)
+def test_images_are_sent_with_the_question(
+    start: Start, tmp_path: Path, client: type, answer: Any
+) -> None:
+    image = tmp_path / "page.png"
+    image.write_bytes(b"image")
+    built, provider, ledger = start(client, answer)
+    assert built.generate_multimodal_json("Vérifie", "tableau", [image], MODEL) == {"ok": True}
+    assert len(provider.payloads[0]["messages"][0]["content"]) == 2
+    assert len(ledger.records()) == 1
+
+
+@pytest.mark.parametrize(("code", "reason"), [(401, "authentication"), (400, "request failed")])
+def test_a_refused_request_is_not_repeated(start: Start, code: int, reason: str) -> None:
+    built, provider, _ledger = start(OpenAICompatibleClient, code)
+    with pytest.raises(LLMError, match=reason):
+        built.generate("Résume", "texte", MODEL)
+    assert provider.received == 1
+
+
+@pytest.mark.parametrize("client", [OpenAICompatibleClient, AnthropicClient])
+def test_an_answer_that_is_not_an_object_is_refused(start: Start, client: type) -> None:
+    built, _provider, _ledger = start(client, "[1]")
+    with pytest.raises(LLMError, match="invalid response"):
+        built.generate("Résume", "texte", MODEL)

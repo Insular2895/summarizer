@@ -39,15 +39,27 @@ class OutputRepository:
 
 
 class DocumentRepository(OutputRepository):
+    """`root` : le dossier du projet, ou celui d'une demande quand un hôte lance le moteur."""
+
+    def __init__(self, root: Path | None = None) -> None:
+        self.root = root or project_path()
+
+    @property
+    def extraction_cache(self) -> Path:
+        return self.root / "cache" / "pdf_md"
+
+    def delete(self, path: Path) -> None:
+        safe_delete(path, (self.root / "cache", self.root / "output"))
+
     def files(self, file_path: Path) -> DocumentFiles:
         slug = safe_slug(file_path.stem, "book")
-        return DocumentFiles(slug, project_path("output", "books", f"{slug}.md"))
+        return DocumentFiles(slug, self.root / "output" / "books" / f"{slug}.md")
 
     def write_json(self, path: Path, value: Any) -> Path:
         return write_text(path, json.dumps(value, ensure_ascii=False, indent=2) + "\n")
 
     def delete_extraction(self, slug: str) -> None:
-        safe_delete(project_path("cache", "pdf_md", slug))
+        self.delete(self.extraction_cache / slug)
 
 
 class VideoRepository(OutputRepository):

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import base64
-import json
 import os
 import time
 import urllib.error
@@ -16,6 +15,7 @@ from src.config.paths import project_path
 from src.domains.costs import CallMeter, CallRequest
 from src.domains.models import LLMError, LLMInvalidJsonError, LLMQuotaError, ModelConfig
 from src.providers.http_transport import TRANSPORT_ERRORS, input_tokens_at_most, post_json
+from src.providers.json_answer import parse_json_object
 from src.providers.metering import create_meter
 from src.providers.model_override import effective_model_config
 
@@ -95,7 +95,11 @@ class OpenAICompatibleClient:
             "response_format": {"type": "json_object"},
         }
         response = self._request(payload, model_config, input_tokens_at_most(text, image_paths))
-        return _parse_json(_extract_openai_text(response))
+        text = _extract_openai_text(response)
+        try:
+            return parse_json_object(text)
+        except ValueError as exc:
+            raise LLMInvalidJsonError(f"AI provider returned invalid JSON: {exc}") from exc
 
     def _request(
         self, payload: dict[str, Any], model_config: ModelConfig, max_input_tokens: int
@@ -155,17 +159,3 @@ def _extract_openai_text(response: dict[str, Any]) -> str:
     if not text:
         raise LLMError("AI provider returned an empty response.")
     return text
-
-
-def _parse_json(text: str) -> dict[str, Any]:
-    candidate = text.strip()
-    if candidate.startswith("```"):
-        candidate = candidate.removeprefix("```json").removeprefix("```")
-        candidate = candidate.removesuffix("```").strip()
-    try:
-        value = json.loads(candidate)
-    except json.JSONDecodeError as exc:
-        raise LLMInvalidJsonError(f"AI provider returned invalid JSON: {exc}") from exc
-    if not isinstance(value, dict):
-        raise LLMInvalidJsonError("AI provider JSON response must be an object.")
-    return value

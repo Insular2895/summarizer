@@ -6,6 +6,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from src.adapters.pdf.engine_output import largest_markdown
 from src.shared.slug_rules import safe_slug
 from src.storage.files_repository import ensure_dir
 
@@ -41,13 +42,4 @@ def extract_pdf_with_mineru(
         raise RuntimeError(
             f"MinerU failed with backend={backend}, method={method}: {excerpt}"
         ) from exc
-    return _find_markdown(output_dir)
-
-
-def _find_markdown(output_dir: Path) -> Path:
-    candidates = sorted(
-        output_dir.rglob("*.md"), key=lambda path: path.stat().st_size, reverse=True
-    )
-    if not candidates:
-        raise RuntimeError("MinerU did not produce a Markdown file.")
-    return candidates[0]
+    return largest_markdown(output_dir, "MinerU")

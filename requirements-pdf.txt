@@ -20,4 +20,4 @@
 
 # Common deterministic rendering/layout dependency used by the evidence pipeline.
 # It is intentionally separate from the OCR engines above.
-PyMuPDF>=1.24,<2
+PyMuPDF==1.28.2

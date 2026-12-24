@@ -1,0 +1,51 @@
+# Géré par le socle. Le code du socle est privé : il est lu pendant le contrôle, jamais copié ici.
+name: Conformity
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  conformity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SOURCE_TOKEN: ${{ secrets.SOCLE_READ_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Accès au socle privé
+        id: access
+        run: |
+          if [ -n "$SOURCE_TOKEN" ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else echo "::warning::SOCLE_READ_TOKEN absent : les règles du socle n'ont PAS été contrôlées ici"; fi
+      - if: steps.access.outputs.ready == 'yes'
+        uses: actions/checkout@v4
+        with:
+          repository: Insular2895/software-engineering-intelligence
+          ref: v1.4.0
+          token: ${{ secrets.SOCLE_READ_TOKEN }}
+          path: .socle-source
+          persist-credentials: false
+      - name: Règles du socle
+        if: steps.access.outputs.ready == 'yes'
+        run: |
+          mv .socle-source "$RUNNER_TEMP/socle"
+          python3 "$RUNNER_TEMP/socle/sei.py" check .
+      - name: Contrôles et tests du projet
+        run: test ! -f Makefile || make ci
+      - name: Failles connues dans les dépendances
+        uses: google/osv-scanner-action/osv-scanner-action@v2.3.8
+        with:
+          scan-args: |-
+            --recursive
+            --allow-no-lockfiles
+            ./

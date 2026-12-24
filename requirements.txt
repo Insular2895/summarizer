@@ -1,12 +1,10 @@
-google-genai
-python-dotenv
-pyyaml
-pydantic
-typer
-rich
-yt-dlp
-tiktoken
-beautifulsoup4
-markdownify
-pypdf
-PyMuPDF>=1.24,<2
+google-genai==3.12.0
+python-dotenv==1.2.4
+PyYAML==6.0.5
+typer==0.29.5
+rich==15.0.0
+# YouTube change souvent : cette ligne se met à jour dès qu'un téléchargement échoue.
+yt-dlp>=2026.12.12
+tiktoken==0.14.0
+pypdf==7.4.2
+PyMuPDF==1.28.2

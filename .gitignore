@@ -50,3 +50,4 @@ output/graphipy_ready/*
 !tests/fixtures/*.txt
 !tests/fixtures/*.srt
 !tests/fixtures/*.vtt
+.coverage

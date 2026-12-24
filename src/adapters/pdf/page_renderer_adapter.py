@@ -15,15 +15,15 @@ class PdfRenderError(RuntimeError):
 class PdfRenderer:
     def __init__(self, pdf_path: Path) -> None:
         try:
-            import fitz
+            import pymupdf
         except ImportError as exc:  # pragma: no cover - environment-dependent
             raise PdfRenderError(
                 "PyMuPDF is required for evidence rendering. "
                 "Install it with: pip install -r requirements-pdf.txt"
             ) from exc
-        self._fitz = fitz
+        self._pymupdf = pymupdf
         self.pdf_path = pdf_path
-        self._document = fitz.open(str(pdf_path))
+        self._document = pymupdf.open(str(pdf_path))
 
     def close(self) -> None:
         self._document.close()
@@ -78,12 +78,12 @@ class PdfRenderer:
         if extra_rotation not in {0, 90, 180, 270}:
             raise ValueError("extra_rotation must be 0, 90, 180 or 270")
         page = self._document.load_page(page_index)
-        matrix = self._fitz.Matrix(dpi / 72, dpi / 72)
+        matrix = self._pymupdf.Matrix(dpi / 72, dpi / 72)
         if extra_rotation:
             matrix = matrix.prerotate(extra_rotation)
         clip = None
         if bbox is not None:
-            clip = self._fitz.Rect(bbox.x0, bbox.y0, bbox.x1, bbox.y1)
+            clip = self._pymupdf.Rect(bbox.x0, bbox.y0, bbox.x1, bbox.y1)
             clip = clip & page.rect
             if clip.is_empty:
                 raise PdfRenderError(f"Empty crop on PDF page {page_index + 1}: {bbox}")
@@ -96,18 +96,23 @@ class PdfRenderer:
 def red_annotation_ratio(image_path: Path) -> float:
     """Return the ratio of strongly red pixels in a rendered evidence image."""
     try:
-        import fitz
+        import pymupdf
 
-        pixmap = fitz.Pixmap(str(image_path))
+        pixmap = pymupdf.Pixmap(str(image_path))
     except Exception:  # pragma: no cover - defensive for unsupported image builds
         return 0.0
-    channels = pixmap.n
-    if channels < 3 or pixmap.width * pixmap.height == 0:
+    pixels = pixmap.width * pixmap.height
+    if pixmap.n < 3 or pixels == 0:
         return 0.0
-    red = 0
-    samples = pixmap.samples
-    for index in range(0, len(samples), channels):
-        r, g, b = samples[index], samples[index + 1], samples[index + 2]
-        if r >= 180 and r - g >= 70 and r - b >= 70:
-            red += 1
-    return red / (pixmap.width * pixmap.height)
+    # Compter par couleur plutôt que par pixel : même résultat, dix fois plus vite.
+    return sum(count for color, count in _colors(pixmap).items() if _is_red(color)) / pixels
+
+
+def _colors(pixmap: Any) -> dict[bytes, int]:
+    colors: dict[bytes, int] = pixmap.color_count(colors=True)
+    return colors
+
+
+def _is_red(color: bytes) -> bool:
+    red, green, blue = color[0], color[1], color[2]
+    return red >= 180 and red - green >= 70 and red - blue >= 70
