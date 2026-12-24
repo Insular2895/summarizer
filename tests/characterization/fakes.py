@@ -1,3 +1,4 @@
+# ruff: noqa: E501 - the PDF bytes are easier to read on one line
 """A local AI provider and a fixed PDF: no network, no key, no cost."""
 
 from __future__ import annotations

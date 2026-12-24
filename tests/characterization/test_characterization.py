@@ -45,6 +45,7 @@ class Workspace:
 
     def __init__(self, root: Path, provider: FakeProvider) -> None:
         self.root, self.provider = root, provider
+        self.settings: dict[str, str] = {}
         for part in PARTS:
             shutil.copytree(
                 PROJECT / part, root / part, ignore=shutil.ignore_patterns("__pycache__")
@@ -74,7 +75,7 @@ class Workspace:
         return subprocess.run(
             [sys.executable, "-m", "src.cli", *arguments],
             cwd=self.root,
-            env=clean | settings,
+            env=clean | settings | self.settings,
             input=answer,
             capture_output=True,
             text=True,
@@ -99,6 +100,7 @@ class Workspace:
 
     def stable(self, text: str) -> str:
         text = text.replace(str(self.root.resolve()), "<ROOT>")
+        text = re.sub(r'"call_id": "[0-9a-f]{32}"', '"call_id": "<ID>"', text)
         return re.sub(r"\d{4}-\d\d-\d\dT[\d:.]+(?:Z|\+\d\d:\d\d)?", "<DATE>", text)
 
 
@@ -194,6 +196,29 @@ def test_local_transcripts_are_summarised_then_resumed(workspace: Workspace) -> 
     calls = len(workspace.provider.calls)
     assert workspace.run("run-youtube", "transcripts", "--focus", "Risque").returncode == 0
     assert len(workspace.provider.calls) == calls
+
+
+def test_a_billable_call_without_price_is_never_sent(workspace: Workspace) -> None:
+    """Le travail local reste complet, et rien ne part vers le fournisseur."""
+    workspace.settings["LLM_BASE_URL"] = "http://provider.invalid/v1"
+    result = pdf(workspace)
+    files = workspace.files()
+    assert result.returncode == 0
+    assert "prix inconnu" in files["output/books/book.summary-error.json"]
+    assert "output/books/book.transcription.md" in files
+    assert "status: summary_unavailable" in files["output/books/book.md"]
+    quality = json.loads(files["output/books/book.quality.json"])
+    assert quality["gemini_calls"] == 0
+    assert quality["gemini_circuit_reason"] == "cost_refused"
+    assert "cache/jobs/gemini_usage.jsonl" not in files
+
+
+def test_cleaning_the_cache_keeps_the_spending_log(workspace: Workspace) -> None:
+    assert pdf(workspace, "--no-technical-evidence").returncode == 0
+    log = workspace.files()["cache/jobs/gemini_usage.jsonl"]
+    assert workspace.run("cleanup", "--cache").returncode == 0
+    remaining = {name: text for name, text in workspace.files().items() if name[:5] == "cache"}
+    assert remaining == {"cache/jobs/gemini_usage.jsonl": log}
 
 
 def test_dry_run_writes_and_asks_nothing(workspace: Workspace) -> None:

@@ -5,22 +5,26 @@ import json
 import os
 import time
 import urllib.error
-import urllib.request
 from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
 
 from src.config import ModelConfig
+from src.domains.costs.call_meter_service import CallMeter
+from src.domains.costs.cost_contract import CallRequest
 from src.llm.base import LLMError, LLMInvalidJsonError, LLMQuotaError, effective_model_config
+from src.llm.http_transport import TRANSPORT_ERRORS, input_tokens_at_most, post_json
+from src.llm.metering import create_meter
 from src.paths import project_path
 
 
 class OpenAICompatibleClient:
     """Small dependency-free client for OpenAI-compatible chat APIs."""
 
-    def __init__(self) -> None:
+    def __init__(self, meter: CallMeter | None = None) -> None:
         load_dotenv(project_path(".env"))
+        self.meter = meter or create_meter()
         provider = os.getenv("LLM_PROVIDER", "openai_compatible").strip().lower()
         provider_keys = {
             "mistral": "MISTRAL_API_KEY",
@@ -57,7 +61,7 @@ class OpenAICompatibleClient:
             "temperature": model_config.temperature,
             "max_tokens": model_config.max_output_tokens,
         }
-        response = self._request(payload, model_config)
+        response = self._request(payload, model_config, input_tokens_at_most(request))
         return _extract_openai_text(response)
 
     def generate_multimodal_json(
@@ -68,9 +72,8 @@ class OpenAICompatibleClient:
         model_config: ModelConfig,
     ) -> dict[str, Any]:
         model_config = effective_model_config(model_config)
-        parts: list[dict[str, Any]] = [
-            {"type": "text", "text": f"{prompt.strip()}\n\n{content.strip()}"}
-        ]
+        text = f"{prompt.strip()}\n\n{content.strip()}"
+        parts: list[dict[str, Any]] = [{"type": "text", "text": text}]
         for path in image_paths:
             encoded = base64.b64encode(path.read_bytes()).decode("ascii")
             parts.append(
@@ -86,22 +89,32 @@ class OpenAICompatibleClient:
             "max_tokens": model_config.max_output_tokens,
             "response_format": {"type": "json_object"},
         }
-        response = self._request(payload, model_config)
+        response = self._request(payload, model_config, input_tokens_at_most(text, image_paths))
         return _parse_json(_extract_openai_text(response))
 
-    def _request(self, payload: dict[str, Any], model_config: ModelConfig) -> dict[str, Any]:
-        body = json.dumps(payload).encode("utf-8")
-        headers = {"Content-Type": "application/json"}
-        if self.api_key:
-            headers["Authorization"] = f"Bearer {self.api_key}"
-        request = urllib.request.Request(
-            f"{self.base_url}/chat/completions", data=body, headers=headers, method="POST"
+    def _request(
+        self, payload: dict[str, Any], model_config: ModelConfig, max_input_tokens: int
+    ) -> dict[str, Any]:
+        headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+        call = CallRequest(
+            "openai_compatible",
+            model_config.model,
+            model_config.name,
+            max_input_tokens,
+            model_config.max_output_tokens,
         )
         last_error: Exception | None = None
         for attempt in range(3):
             try:
-                with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                    raw = json.loads(response.read().decode("utf-8"))
+                raw = post_json(
+                    self.meter,
+                    call,
+                    f"{self.base_url}/chat/completions",
+                    payload,
+                    headers,
+                    self.timeout,
+                    ("prompt_tokens", "completion_tokens"),
+                )
                 if not isinstance(raw, dict):
                     raise LLMError("OpenAI-compatible provider returned an invalid response.")
                 return raw
@@ -112,7 +125,7 @@ class OpenAICompatibleClient:
                     raise LLMError(f"AI provider authentication failed: {message}") from exc
                 if exc.code not in {408, 409, 429} and exc.code < 500:
                     raise LLMError(f"AI provider request failed: {message}") from exc
-            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            except TRANSPORT_ERRORS as exc:
                 last_error = exc
             if attempt < 2:
                 time.sleep(2**attempt)

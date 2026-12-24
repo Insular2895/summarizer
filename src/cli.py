@@ -6,7 +6,7 @@ from typing import Annotated
 import typer
 from rich.console import Console
 
-from src.llm.usage import summarize_gemini_usage
+from src.llm.metering import usage_repository, usage_summary
 from src.menu import run_interactive_menu
 from src.paths import project_path
 from src.pdf_evidence.core import BoundingBox, write_json
@@ -418,7 +418,7 @@ def cleanup(
     dry_run: bool = False,
 ) -> None:
     if cache:
-        targets = cleanup_cache(dry_run=dry_run)
+        targets = cleanup_cache(dry_run=dry_run, keep=(usage_repository().path,))
     elif outputs:
         confirm = console.input(f"Supprimer les outputs de plus de {older_than} jours ? [y/N] ")
         if confirm.strip().lower() not in {"y", "yes", "oui"}:
@@ -426,7 +426,7 @@ def cleanup(
             return
         targets = cleanup_outputs_older_than(older_than, dry_run=dry_run)
     elif all_temp:
-        targets = cleanup_all_temp(dry_run=dry_run)
+        targets = cleanup_all_temp(dry_run=dry_run, keep=(usage_repository().path,))
     else:
         raise typer.BadParameter("Use --cache, --outputs or --all-temp.")
     console.print(f"Targets: {len(targets)}")
@@ -434,7 +434,7 @@ def cleanup(
 
 @app.command()
 def usage() -> None:
-    summary = summarize_gemini_usage()
+    summary = usage_summary()
     console.print(
         {
             "requests": summary.request_count,

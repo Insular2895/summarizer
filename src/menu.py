@@ -9,7 +9,7 @@ from rich.panel import Panel
 from rich.prompt import Confirm, Prompt
 from rich.table import Table
 
-from src.llm.usage import summarize_gemini_usage
+from src.llm.metering import usage_summary
 from src.paths import project_path
 
 console = Console()
@@ -190,7 +190,7 @@ def run_youtube_batch(root: Path) -> None:
 
 
 def print_usage_summary() -> None:
-    summary = summarize_gemini_usage()
+    summary = usage_summary()
     table = Table(title="Gemini usage")
     table.add_column("Métrique")
     table.add_column("Valeur", justify="right")

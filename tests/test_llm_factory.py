@@ -16,7 +16,7 @@ def test_provider_specific_model_override(monkeypatch) -> None:
 def test_factory_selects_openai_compatible_provider(monkeypatch) -> None:
     sentinel = object()
     monkeypatch.setenv("LLM_PROVIDER", "openai_compatible")
-    monkeypatch.setattr("src.llm.factory.OpenAICompatibleClient", lambda: sentinel)
+    monkeypatch.setattr("src.llm.factory.OpenAICompatibleClient", lambda **_: sentinel)
 
     assert create_llm_client() is sentinel
 
@@ -24,7 +24,7 @@ def test_factory_selects_openai_compatible_provider(monkeypatch) -> None:
 def test_factory_selects_anthropic_provider(monkeypatch) -> None:
     sentinel = object()
     monkeypatch.setenv("LLM_PROVIDER", "anthropic")
-    monkeypatch.setattr("src.llm.factory.AnthropicClient", lambda: sentinel)
+    monkeypatch.setattr("src.llm.factory.AnthropicClient", lambda **_: sentinel)
 
     assert create_llm_client() is sentinel
 
@@ -35,6 +35,6 @@ def test_auto_ignores_empty_keys_and_selects_configured_provider(monkeypatch) ->
     monkeypatch.setenv("GEMINI_API_KEY", "")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "")
     monkeypatch.setenv("MISTRAL_API_KEY", "mistral-test-key")
-    monkeypatch.setattr("src.llm.factory.OpenAICompatibleClient", lambda: sentinel)
+    monkeypatch.setattr("src.llm.factory.OpenAICompatibleClient", lambda **_: sentinel)
 
     assert create_llm_client() is sentinel

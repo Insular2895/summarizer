@@ -20,8 +20,9 @@ def safe_delete(path: Path) -> None:
         resolved.unlink()
 
 
-def cleanup_cache(dry_run: bool = False) -> list[Path]:
-    return _delete_children(project_path("cache"), dry_run=dry_run)
+def cleanup_cache(dry_run: bool = False, keep: tuple[Path, ...] = ()) -> list[Path]:
+    """`keep` : le journal des dépenses. L'effacer remettrait le budget du mois à zéro."""
+    return _delete_children(project_path("cache"), dry_run, tuple(path.resolve() for path in keep))
 
 
 def cleanup_outputs_older_than(days: int, dry_run: bool = False) -> list[Path]:
@@ -38,15 +39,21 @@ def cleanup_outputs_older_than(days: int, dry_run: bool = False) -> list[Path]:
     return targets
 
 
-def cleanup_all_temp(dry_run: bool = False) -> list[Path]:
-    return cleanup_cache(dry_run=dry_run)
+def cleanup_all_temp(dry_run: bool = False, keep: tuple[Path, ...] = ()) -> list[Path]:
+    return cleanup_cache(dry_run=dry_run, keep=keep)
 
 
-def _delete_children(root: Path, dry_run: bool) -> list[Path]:
-    targets = [path for path in root.iterdir()] if root.exists() else []
-    if not dry_run:
-        for target in targets:
-            safe_delete(assert_inside(target, root))
+def _delete_children(root: Path, dry_run: bool, keep: tuple[Path, ...]) -> list[Path]:
+    targets: list[Path] = []
+    for path in sorted(root.iterdir()) if root.exists() else []:
+        if path.resolve() in keep:
+            continue
+        if any(_is_inside(kept, path.resolve()) for kept in keep):
+            targets += _delete_children(path, dry_run, keep)
+            continue
+        targets.append(path)
+        if not dry_run:
+            safe_delete(assert_inside(path, root))
     return targets
 
 

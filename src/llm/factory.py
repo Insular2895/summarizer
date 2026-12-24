@@ -4,6 +4,7 @@ import os
 
 from dotenv import load_dotenv
 
+from src.domains.costs.call_meter_service import CallMeter
 from src.llm.anthropic_client import AnthropicClient
 from src.llm.base import LLMClient, LLMError, effective_model_config
 from src.llm.gemini_client import GeminiClient
@@ -11,7 +12,7 @@ from src.llm.openai_compatible_client import OpenAICompatibleClient
 from src.paths import project_path
 
 
-def create_llm_client() -> LLMClient:
+def create_llm_client(meter: CallMeter | None = None) -> LLMClient:
     load_dotenv(project_path(".env"))
     provider = os.getenv("LLM_PROVIDER", "auto").strip().lower()
     if provider in {"", "auto"}:
@@ -19,7 +20,7 @@ def create_llm_client() -> LLMClient:
         # Downstream adapters use this resolved value for provider-specific defaults.
         os.environ["LLM_PROVIDER"] = provider
     if provider == "gemini":
-        return GeminiClient()
+        return GeminiClient(meter=meter)
     if provider in {
         "openai",
         "openai_compatible",
@@ -29,9 +30,9 @@ def create_llm_client() -> LLMClient:
         "lm_studio",
         "vllm",
     }:
-        return OpenAICompatibleClient()
+        return OpenAICompatibleClient(meter=meter)
     if provider == "anthropic":
-        return AnthropicClient()
+        return AnthropicClient(meter=meter)
     raise LLMError(
         f"Unknown LLM_PROVIDER={provider!r}. Use gemini, openai_compatible or anthropic."
     )

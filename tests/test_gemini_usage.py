@@ -1,40 +1,28 @@
+"""Totaux du journal, anciennes lignes comprises."""
+
+import json
 from pathlib import Path
 
-from src.llm.usage import (
-    estimate_cost_usd,
-    record_gemini_usage,
-    summarize_gemini_usage,
-)
+from src.domains.costs import Price, TokenUsage, cost_usd, price_from, summarize
+from src.storage.usage_repository import UsageRepository
 
 
-def test_record_and_summarize_usage(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setattr(
-        "src.llm.usage.load_settings",
-        lambda: {
-            "usage": {
-                "monthly_budget_usd": 2.0,
-                "model_prices_per_1m": {
-                    "gemini-test": {
-                        "input": 1.0,
-                        "output": 3.0,
-                    }
-                },
-            }
-        },
-    )
+def test_old_lines_are_still_read_and_summarized(tmp_path: Path) -> None:
+    line = {
+        "timestamp": "2026-12-01T10:00:00+00:00",
+        "model": "gemini-test",
+        "operation": "video_simple",
+        "input_tokens": 1000,
+        "output_tokens": 500,
+        "max_output_tokens": 8000,
+        "status": "success",
+        "estimated_cost_usd": 0.0025,
+        "error": None,
+    }
     log_path = tmp_path / "usage.jsonl"
+    log_path.write_text(json.dumps(line) + "\n", encoding="utf-8")
 
-    record_gemini_usage(
-        model="gemini-test",
-        operation="video_simple",
-        input_tokens=1000,
-        output_tokens=500,
-        max_output_tokens=8000,
-        status="success",
-        log_path=log_path,
-    )
-
-    summary = summarize_gemini_usage(log_path)
+    summary = summarize(UsageRepository(log_path).records(), budget=2.0, month="2026-12")
 
     assert summary.request_count == 1
     assert summary.successful_requests == 1
@@ -47,7 +35,9 @@ def test_record_and_summarize_usage(tmp_path: Path, monkeypatch) -> None:
     assert summary.by_model["gemini-test"]["requests"] == 1
 
 
-def test_estimate_cost_returns_none_without_config(monkeypatch) -> None:
-    monkeypatch.setattr("src.llm.usage.load_settings", lambda: {"usage": {}})
-
-    assert estimate_cost_usd("gemini-test", 1000, 1000) is None
+def test_price_is_computed_or_unknown() -> None:
+    assert cost_usd(Price(1.0, 3.0), TokenUsage(1000, 500)) == 0.0025
+    assert price_from({}, "gemini-test") is None
+    assert price_from({"gemini-test": {"input": 1}}, "gemini-test") is None
+    assert price_from({"gemini-test": {"input": "nan", "output": 1}}, "gemini-test") is None
+    assert price_from({"gemini-test": {"input": -1, "output": 1}}, "gemini-test") is None

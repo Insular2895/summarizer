@@ -9,8 +9,11 @@ from typing import Any
 from dotenv import load_dotenv
 
 from src.config import load_models
+from src.domains.costs.call_meter_service import CallMeter
+from src.domains.costs.cost_contract import CostRefusedError
 from src.llm.base import LLMError, LLMQuotaError
 from src.llm.factory import create_llm_client
+from src.llm.metering import create_meter
 from src.paths import ensure_dir, project_path
 from src.pdf_evidence.core import (
     DetectedElement,
@@ -64,6 +67,8 @@ class TechnicalPdfEvidencePipeline:
         self.reviewer = reviewer
         self.ocr_language = ocr_language
         self.ocr_min_native_characters = ocr_min_native_characters
+        # Sans compteur (relecteur de test), une revue vaut une requête.
+        self.meter: CallMeter | None = None
 
     def run(
         self,
@@ -83,6 +88,7 @@ class TechnicalPdfEvidencePipeline:
             manifest.page_count if max_pages is None else min(max_pages, manifest.page_count)
         )
         elements: list[DetectedElement] = []
+        reviews = 0
         gemini_calls = 0
         gemini_successes = 0
         gemini_failures = 0
@@ -135,9 +141,12 @@ class TechnicalPdfEvidencePipeline:
                         and not gemini_circuit_open
                         and gemini_calls < self.max_visual_calls
                     ):
+                        reviews += 1
                         try:
-                            review = reviewer.review(element, packet)
-                            gemini_calls += 1
+                            try:
+                                review = reviewer.review(element, packet)
+                            finally:
+                                gemini_calls = self.meter.requests if self.meter else reviews
                             gemini_successes += 1
                             element.visual_review = review
                             element.status = status_after_visual_review(element, review)
@@ -154,11 +163,13 @@ class TechnicalPdfEvidencePipeline:
                                 )
                                 fallback_requests += 1
                         except Exception as exc:  # keep local evidence even if remote review fails
-                            gemini_calls += 1
                             gemini_failures += 1
                             if isinstance(exc, LLMQuotaError) or _is_quota_exhaustion(exc):
                                 gemini_circuit_open = True
                                 gemini_circuit_reason = "quota_exhausted"
+                            elif isinstance(exc, CostRefusedError):
+                                gemini_circuit_open = True
+                                gemini_circuit_reason = "cost_refused"
                             element.status = ReviewStatus.HUMAN_REVIEW_REQUIRED
                             element.alerts.append("gemini_visual_review_failed")
                             review_errors.append(
@@ -180,7 +191,7 @@ class TechnicalPdfEvidencePipeline:
                         if reviewer is None:
                             reason = "gemini_visual_review_unavailable"
                         elif gemini_circuit_open:
-                            reason = "gemini_visual_review_quota_exhausted"
+                            reason = f"gemini_visual_review_{gemini_circuit_reason}"
                         else:
                             reason = "gemini_visual_review_budget_exhausted"
                         if reason not in element.alerts:
@@ -211,7 +222,7 @@ class TechnicalPdfEvidencePipeline:
             "pages_analyzed": page_limit,
             "elements_detected": len(elements),
             "gemini_calls": gemini_calls,
-            "gemini_review_attempts": gemini_calls,
+            "gemini_review_attempts": reviews,
             "gemini_successes": gemini_successes,
             "gemini_failures": gemini_failures,
             "gemini_circuit_open": gemini_circuit_open,
@@ -222,7 +233,7 @@ class TechnicalPdfEvidencePipeline:
             "visual_review_deferred": (
                 max(
                     0,
-                    len(elements) - gemini_calls,
+                    len(elements) - reviews,
                 )
                 if reviewer is not None
                 else len(elements)
@@ -254,7 +265,8 @@ class TechnicalPdfEvidencePipeline:
             return None
         load_dotenv(project_path(".env"))
         try:
-            client = create_llm_client()
+            self.meter = create_meter(max_requests=self.max_visual_calls)
+            client = create_llm_client(self.meter)
         except LLMError:
             return None
         models = load_models()

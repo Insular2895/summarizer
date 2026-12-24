@@ -12,11 +12,15 @@ from google import genai
 from google.genai import types
 
 from src.config import ModelConfig
-from src.converters.token_counter import count_tokens
+from src.domains.costs.call_meter_service import CallMeter
+from src.domains.costs.cost_contract import CallRequest, CostRefusedError, TokenUsage
 from src.llm.base import LLMError, LLMInvalidJsonError, LLMQuotaError, effective_model_config
+from src.llm.http_transport import input_tokens_at_most
+from src.llm.metering import create_meter
 from src.llm.rate_limiter import RateLimiter
-from src.llm.usage import record_gemini_usage
 from src.paths import project_path
+
+OUTPUT_COUNTS = ("candidates_token_count", "thoughts_token_count")
 
 
 class GeminiError(LLMError):
@@ -37,6 +41,7 @@ class GeminiClient:
     timeout_seconds: int = 120
     retries: int = 2
     rate_limiter: RateLimiter | None = None
+    meter: CallMeter | None = None
 
     def __post_init__(self) -> None:
         load_dotenv(project_path(".env"))
@@ -45,52 +50,16 @@ class GeminiClient:
             raise GeminiError("GEMINI_API_KEY is missing. Create a local .env from .env.example.")
         self._client = genai.Client(api_key=key)
         self.rate_limiter = self.rate_limiter or RateLimiter()
+        self.meter = self.meter or create_meter()
 
     def generate(self, prompt: str, content: str, model_config: ModelConfig) -> str:
         model_config = effective_model_config(model_config)
         request = f"{prompt.strip()}\n\n---\n\nCONTENU A ANALYSER :\n\n{content.strip()}"
-        input_tokens = count_tokens(request)
-        last_error: Exception | None = None
-        for attempt in range(self.retries + 1):
-            try:
-                assert self.rate_limiter is not None
-                self.rate_limiter.wait()
-                response = self._client.models.generate_content(
-                    model=model_config.model,
-                    contents=request,
-                    config=types.GenerateContentConfig(
-                        temperature=model_config.temperature,
-                        max_output_tokens=model_config.max_output_tokens,
-                    ),
-                )
-                text = (response.text or "").strip()
-                if not text:
-                    raise GeminiError("Gemini returned an empty response.")
-                _record_usage_safely(
-                    model=model_config.model,
-                    operation=model_config.name,
-                    input_tokens=input_tokens,
-                    output_tokens=count_tokens(text),
-                    max_output_tokens=model_config.max_output_tokens,
-                    status="success",
-                )
-                return text
-            except Exception as exc:  # pragma: no cover - network/API behavior
-                last_error = exc
-                if _is_quota_exhaustion(exc) or attempt >= self.retries:
-                    break
-                time.sleep(2**attempt)
-        _record_usage_safely(
-            model=model_config.model,
-            operation=model_config.name,
-            input_tokens=input_tokens,
-            output_tokens=0,
+        settings = types.GenerateContentConfig(
+            temperature=model_config.temperature,
             max_output_tokens=model_config.max_output_tokens,
-            status="failed",
-            error=str(last_error),
         )
-        error_type = GeminiQuotaError if _is_quota_exhaustion(last_error) else GeminiError
-        raise error_type(f"Gemini request failed: {last_error}") from last_error
+        return self._send(request, settings, model_config, input_tokens_at_most(request), "Gemini")
 
     def generate_multimodal_json(
         self,
@@ -115,88 +84,80 @@ class GeminiClient:
         if image_bytes > 30 * 1024 * 1024:
             raise GeminiError("Evidence packet images exceed the 30 MB request budget.")
 
-        input_tokens = count_tokens(prompt + content) + image_bytes // 1024
+        settings = types.GenerateContentConfig(
+            temperature=model_config.temperature,
+            max_output_tokens=model_config.max_output_tokens,
+            response_mime_type="application/json",
+        )
+        contents = [types.Content(role="user", parts=parts)]
+        at_most = input_tokens_at_most(prompt + content, image_paths)
+        text = self._send(contents, settings, model_config, at_most, "Gemini multimodal")
+        try:
+            return _parse_json_object(text)
+        except (GeminiError, json.JSONDecodeError) as exc:
+            raise GeminiInvalidJsonError(f"Gemini returned invalid JSON: {exc}") from exc
+
+    def _send(
+        self,
+        contents: Any,
+        settings: types.GenerateContentConfig,
+        model_config: ModelConfig,
+        max_input_tokens: int,
+        label: str,
+    ) -> str:
+        """Répète une panne passagère. Un quota épuisé ou un refus de coût arrête tout de suite."""
+        call = CallRequest(
+            "gemini",
+            model_config.model,
+            model_config.name,
+            max_input_tokens,
+            model_config.max_output_tokens,
+        )
         last_error: Exception | None = None
-        response_text: str | None = None
         for attempt in range(self.retries + 1):
             try:
-                assert self.rate_limiter is not None
-                self.rate_limiter.wait()
-                response = self._client.models.generate_content(
-                    model=model_config.model,
-                    contents=[types.Content(role="user", parts=parts)],
-                    config=types.GenerateContentConfig(
-                        temperature=model_config.temperature,
-                        max_output_tokens=model_config.max_output_tokens,
-                        response_mime_type="application/json",
-                    ),
-                )
-                response_text = (response.text or "").strip()
-                if not response_text:
-                    raise GeminiError("Gemini returned an empty response.")
-                break
-            except Exception as exc:  # pragma: no cover - network/API behavior
+                return self._send_once(contents, settings, call)
+            except CostRefusedError:
+                raise
+            except Exception as exc:
                 last_error = exc
                 if _is_quota_exhaustion(exc) or attempt >= self.retries:
                     break
                 time.sleep(2**attempt)
-        if response_text is None:
-            _record_usage_safely(
-                model=model_config.model,
-                operation=model_config.name,
-                input_tokens=input_tokens,
-                output_tokens=0,
-                max_output_tokens=model_config.max_output_tokens,
-                status="failed",
-                error=str(last_error),
-            )
-            error_type = GeminiQuotaError if _is_quota_exhaustion(last_error) else GeminiError
-            raise error_type(f"Gemini multimodal request failed: {last_error}") from last_error
-        try:
-            value = _parse_json_object(response_text)
-        except (GeminiError, json.JSONDecodeError) as exc:
-            _record_usage_safely(
-                model=model_config.model,
-                operation=model_config.name,
-                input_tokens=input_tokens,
-                output_tokens=count_tokens(response_text),
-                max_output_tokens=model_config.max_output_tokens,
-                status="failed",
-                error=f"invalid_json: {exc}",
-            )
-            raise GeminiInvalidJsonError(f"Gemini returned invalid JSON: {exc}") from exc
-        _record_usage_safely(
-            model=model_config.model,
-            operation=model_config.name,
-            input_tokens=input_tokens,
-            output_tokens=count_tokens(response_text),
-            max_output_tokens=model_config.max_output_tokens,
-            status="success",
-        )
-        return value
+        error_type = GeminiQuotaError if _is_quota_exhaustion(last_error) else GeminiError
+        raise error_type(f"{label} request failed: {last_error}") from last_error
+
+    def _send_once(
+        self, contents: Any, settings: types.GenerateContentConfig, call: CallRequest
+    ) -> str:
+        assert self.rate_limiter is not None and self.meter is not None
+        self.rate_limiter.wait()
+        with self.meter.attempt(call) as opened:
+            try:
+                response = self._client.models.generate_content(
+                    model=call.model, contents=contents, config=settings
+                )
+            except Exception as exc:
+                if 400 <= int(getattr(exc, "code", 0) or 0) < 500:
+                    opened.rejected()
+                raise
+            usage = _announced_usage(response)
+            if usage is not None:
+                opened.used(usage)
+            text = (response.text or "").strip()
+            if not text:
+                raise GeminiError("Gemini returned an empty response.")
+            return text
 
 
-def _record_usage_safely(
-    model: str,
-    operation: str,
-    input_tokens: int,
-    output_tokens: int,
-    max_output_tokens: int,
-    status: str,
-    error: str | None = None,
-) -> None:
-    try:
-        record_gemini_usage(
-            model=model,
-            operation=operation,
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-            max_output_tokens=max_output_tokens,
-            status=status,
-            error=error,
-        )
-    except Exception:
-        return
+def _announced_usage(response: Any) -> TokenUsage | None:
+    """Les jetons de réflexion sont facturés comme de la sortie."""
+    usage = getattr(response, "usage_metadata", None)
+    entry = getattr(usage, "prompt_token_count", None)
+    if not isinstance(entry, int):
+        return None
+    produced = [getattr(usage, name, None) for name in OUTPUT_COUNTS]
+    return TokenUsage(entry, sum(count for count in produced if isinstance(count, int)))
 
 
 def _parse_json_object(text: str) -> dict[str, Any]:
