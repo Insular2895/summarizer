@@ -1,0 +1,27 @@
+{
+  "id": "R-0003",
+  "kind": "requirement",
+  "title": "Interface de Transcript",
+  "description": "Existe sur la branche codex/transcript-localhost-saas-20261108, jamais fusionnée : application web, API, notes, extension vers un usage en ligne.",
+  "status": "proposed",
+  "priority": "medium",
+  "source": "Mission SEI V2, 24 décembre 2026, 19 h 38",
+  "created": "2026-12-24",
+  "updated": "2026-12-24",
+  "criteria": [
+    "portée pièce par pièce, sans remplacer le moteur actuel"
+  ],
+  "depends_on": [],
+  "conflicts_with": [],
+  "distinct_from": [],
+  "authorizations": [],
+  "evidence": [],
+  "history": [
+    {
+      "date": "2026-12-24",
+      "by": "claude",
+      "change": "créé",
+      "digest": "45bc-0686-2c60"
+    }
+  ]
+}

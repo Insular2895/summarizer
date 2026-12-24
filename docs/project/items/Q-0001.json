@@ -1,0 +1,25 @@
+{
+  "id": "Q-0001",
+  "kind": "question",
+  "title": "Transcript : garder dans ce dépôt, ou lui en créer un ?",
+  "description": "Recommandation : ici tant qu'il partage le moteur vidéo. 32 de ses tests passent encore. Une fusion directe donnerait 16 conflits.",
+  "status": "open",
+  "priority": "medium",
+  "source": "Audit du 24 décembre 2026",
+  "created": "2026-12-24",
+  "updated": "2026-12-24",
+  "criteria": [],
+  "depends_on": [],
+  "conflicts_with": [],
+  "distinct_from": [],
+  "authorizations": [],
+  "evidence": [],
+  "history": [
+    {
+      "date": "2026-12-24",
+      "by": "claude",
+      "change": "créé",
+      "digest": "38f0-b653-3c71"
+    }
+  ]
+}

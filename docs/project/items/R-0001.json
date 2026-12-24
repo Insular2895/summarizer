@@ -1,0 +1,77 @@
+{
+  "id": "R-0001",
+  "kind": "requirement",
+  "title": "Suivi commun dans Summariz",
+  "description": "",
+  "status": "review",
+  "priority": "high",
+  "source": "Mission SEI V2, 24 décembre 2026, 19 h 38",
+  "created": "2026-12-24",
+  "updated": "2026-12-24",
+  "criteria": [
+    "états et questions au même endroit"
+  ],
+  "depends_on": [],
+  "conflicts_with": [],
+  "distinct_from": [],
+  "authorizations": [
+    {
+      "scope": "develop",
+      "by": "Lucas",
+      "date": "2026-12-24",
+      "source": "Mission SEI V2, 24 décembre 2026, 19 h 38, section 96",
+      "limit": "PR préparées, sans fusion"
+    }
+  ],
+  "evidence": [
+    {
+      "type": "document",
+      "text": "docs/project/STATUS.md",
+      "link": "",
+      "date": "2026-12-24"
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-12-24",
+      "by": "claude",
+      "change": "créé",
+      "digest": "f0be-45d6-85f9"
+    },
+    {
+      "date": "2026-12-24",
+      "by": "Lucas",
+      "change": "validé",
+      "digest": "47ec-6abe-6cc1"
+    },
+    {
+      "date": "2026-12-24",
+      "by": "Lucas",
+      "change": "autorisation : develop",
+      "digest": "ac42-9613-022e"
+    },
+    {
+      "date": "2026-12-24",
+      "by": "claude",
+      "change": "→ in_progress",
+      "digest": "ef85-47c0-be50"
+    },
+    {
+      "date": "2026-12-24",
+      "by": "claude",
+      "change": "preuve : document",
+      "digest": "f9ba-ecc5-3ec3"
+    },
+    {
+      "date": "2026-12-24",
+      "by": "claude",
+      "change": "→ review",
+      "digest": "117b-bbe6-2e3a"
+    }
+  ],
+  "approval": {
+    "by": "Lucas",
+    "date": "2026-12-24",
+    "source": "Mission SEI V2, 24 décembre 2026, 19 h 38, section 96"
+  }
+}

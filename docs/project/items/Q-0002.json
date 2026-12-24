@@ -1,0 +1,25 @@
+{
+  "id": "Q-0002",
+  "kind": "question",
+  "title": "Usage local, en ligne, ou les deux ?",
+  "description": "En ligne demande Shell : comptes, isolement, file de travaux, budget par client.",
+  "status": "open",
+  "priority": "medium",
+  "source": "docs/ROADMAP.md",
+  "created": "2026-12-24",
+  "updated": "2026-12-24",
+  "criteria": [],
+  "depends_on": [],
+  "conflicts_with": [],
+  "distinct_from": [],
+  "authorizations": [],
+  "evidence": [],
+  "history": [
+    {
+      "date": "2026-12-24",
+      "by": "claude",
+      "change": "créé",
+      "digest": "2591-c115-be60"
+    }
+  ]
+}
