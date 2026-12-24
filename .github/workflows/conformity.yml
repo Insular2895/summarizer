@@ -41,7 +41,8 @@ jobs:
           mv .socle-source "$RUNNER_TEMP/socle"
           python3 "$RUNNER_TEMP/socle/sei.py" check .
       - name: Contrôles et tests du projet
-        run: test ! -f Makefile || make ci
+        # Un projet qui a déjà sa propre CI y installe ses outils ; ne pas la lancer deux fois.
+        run: test ! -f Makefile || test -f .github/workflows/ci.yml || make ci
       - name: Failles connues dans les dépendances
         uses: google/osv-scanner-action/osv-scanner-action@v2.3.8
         with:

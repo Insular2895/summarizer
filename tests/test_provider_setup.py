@@ -8,7 +8,13 @@ from typing import Any
 import pytest
 
 from src.domains.costs import CallRequest, CostRefusedError
-from src.domains.models import LLMError, LLMInvalidJsonError, ModelConfig, split_markdown_by_tokens
+from src.domains.models import (
+    LLMError,
+    LLMInvalidJsonError,
+    ModelConfig,
+    ModelRouter,
+    split_markdown_by_tokens,
+)
 from src.domains.summaries import PdfSummarizer
 from src.providers import factory, metering
 from src.providers.anthropic_adapter import _extract_anthropic_text
@@ -133,6 +139,10 @@ def test_the_export_drops_the_model_name(tmp_path: Path) -> None:
     assert exported.read_text(encoding="utf-8") == "---\ntitle: y\n---\n"
 
 
+def _no_dictionary(_name: str) -> None:
+    raise OSError("hors ligne")
+
+
 class PartsClient:
     def __init__(self) -> None:
         self.contents: list[str] = []
@@ -142,12 +152,14 @@ class PartsClient:
         return f"synthèse {len(self.contents)}"
 
 
-def test_a_long_document_is_read_by_parts_then_merged(tmp_path: Path) -> None:
+def test_a_long_document_is_read_by_parts_then_merged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Quatre signes par jeton : sans dépendre du dictionnaire que tiktoken télécharge.
+    monkeypatch.setattr("tiktoken.get_encoding", _no_dictionary)
     models = {name: ModelConfig(name, name, 30, 10, 0) for name in ("pdf_deep", "pdf_chunk")}
     models["pdf_final_synthesis"] = ModelConfig("pdf_final_synthesis", "final", 30, 10, 0)
     client = PartsClient()
-    from src.domains.models import ModelRouter
-
     summarizer = PdfSummarizer(summary_tools(client, "Prompt.", ModelRouter(models)))
     markdown = "\n".join(f"# Titre {i}\n\n" + "mot " * 25 for i in range(3))
     output, used = summarizer.summarize("Livre", "livre.pdf", markdown, tmp_path / "livre.md")
@@ -157,7 +169,10 @@ def test_a_long_document_is_read_by_parts_then_merged(tmp_path: Path) -> None:
     assert "synthèse 4" in output.read_text(encoding="utf-8")
 
 
-def test_a_section_longer_than_the_limit_is_cut_between_paragraphs() -> None:
+def test_a_section_longer_than_the_limit_is_cut_between_paragraphs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("tiktoken.get_encoding", _no_dictionary)
     text = "# Long\n\n" + "\n\n".join(f"Paragraphe {i} " + "mot " * 20 for i in range(6))
     parts = split_markdown_by_tokens(text, 50)
     assert len(parts) > 2

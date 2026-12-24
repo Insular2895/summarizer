@@ -58,7 +58,7 @@ class Workspace:
         clean = {
             key: value
             for key, value in os.environ.items()
-            if not key.startswith(("LLM_", "GEMINI_"))
+            if not key.startswith(("LLM_", "GEMINI_", "GITHUB_", "FORCE_COLOR"))
             and not key.endswith(("API_KEY", "_PROXY", "_proxy"))
         }
         # The closed proxy proves that nothing leaves the machine and fixes the token count.

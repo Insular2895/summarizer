@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.0 · 2026-12-24
 
 ### À faire après la mise à jour
 - Déclarer prix et budget dans `config/settings.yaml` (voir README, « Prix et budget »). Sans cela, les appels facturables sont refusés ; le travail local continue.
