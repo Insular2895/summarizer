@@ -7,17 +7,21 @@ from typing import Annotated
 
 import typer
 
-from src.cli.app import app, console, fail
+from src.adapters.desktop_adapter import open_with_desktop
+from src.cli.app import app, console, readable_errors
+from src.composition import evidence_tools
 from src.config.paths import project_path
-from src.domains.evidence.evaluation.golden_service import evaluate_sidecar_file
-from src.domains.evidence.evaluation.regression_rules import evaluate_regression_manifest
-from src.domains.evidence.evidence_contract import BoundingBox
-from src.domains.evidence.packets.inspection_service import inspect_pdf_element
-from src.domains.evidence.resolution.resolution_service import (
+from src.domains.evidence import (
+    BoundingBox,
     apply_human_review,
     create_human_review_template,
+    evaluate_regression_manifest,
+    evaluate_sidecar,
+    inspect_pdf_element,
 )
-from src.storage.json_repository import write_json
+from src.storage.json_repository import read_json, write_json
+
+EVIDENCE_IMAGES = ("full_page_original.png", "element_crop_normalized.png")
 
 
 @app.command("pdf-evidence-inspect")
@@ -31,9 +35,10 @@ def pdf_evidence_inspect(
     open_images: bool = False,
     ocr_language: str = "eng",
 ) -> None:
-    try:
+    with readable_errors():
         parsed_bbox = _parse_bbox(bbox) if bbox else None
         packet = inspect_pdf_element(
+            evidence_tools(),
             file,
             pdf_page,
             project_path("cache", "pdf_evidence_inspection"),
@@ -41,11 +46,11 @@ def pdf_evidence_inspect(
             bbox=parsed_bbox,
             dpi=dpi,
             include_context=include_context,
-            open_images=open_images,
             ocr_language=ocr_language,
         )
-    except Exception as exc:
-        fail(exc)
+        if open_images:
+            for name in EVIDENCE_IMAGES:
+                open_with_desktop(packet / name)
     console.print(
         {
             "pdf_page_number": pdf_page,
@@ -70,14 +75,11 @@ def pdf_evidence_score(
     ] = None,
 ) -> None:
     """Score a sidecar without modifying the PDF or its transcription."""
-    try:
-        if annotations_dir is None:
-            annotations_dir = project_path("tests", "golden", "pdf_evidence", "annotations")
-        report = evaluate_sidecar_file(sidecar, annotations_dir)
+    with readable_errors():
+        annotations = evidence_tools(annotations_dir).store.annotations()
+        report = evaluate_sidecar(read_json(sidecar), annotations)
         if output is not None:
             write_json(output, report)
-    except Exception as exc:
-        fail(exc)
     console.print(report)
 
 
@@ -93,14 +95,12 @@ def pdf_evidence_regression(
     ] = None,
 ) -> None:
     """Verify that every G01-G19 case is backed by a named regression test."""
-    try:
+    with readable_errors():
         if manifest is None:
             manifest = project_path("tests", "golden", "pdf_evidence", "manifest.json")
-        report = evaluate_regression_manifest(manifest)
+        report = evaluate_regression_manifest(read_json(manifest))
         if output is not None:
             write_json(output, report)
-    except Exception as exc:
-        fail(exc)
     console.print(report)
     if report["status"] != "pass":
         raise typer.Exit(code=1)
@@ -117,15 +117,14 @@ def pdf_evidence_review_template(
     ] = None,
 ) -> None:
     """Prepare an explicit human-review form; it cannot validate content by itself."""
-    try:
+    with readable_errors():
         result = create_human_review_template(
+            evidence_tools().store,
             sidecar,
             element_id,
             output=output,
             visual_review_path=visual_review,
         )
-    except Exception as exc:
-        fail(exc)
     console.print({"review_template": str(result), "applicable": False})
 
 
@@ -146,15 +145,14 @@ def pdf_evidence_resolve(
     ] = None,
 ) -> None:
     """Apply a human-approved correction without mutating OCR or source files."""
-    try:
+    with readable_errors():
         resolved_sidecar, verified_markdown = apply_human_review(
+            evidence_tools().store,
             sidecar,
             review,
             output_sidecar=output_sidecar,
             output_markdown=output_markdown,
         )
-    except Exception as exc:
-        fail(exc)
     console.print(
         {
             "resolved_sidecar": str(resolved_sidecar),

@@ -2,15 +2,10 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
-
-from pypdf import PdfReader
-
-from src.storage.json_repository import sha256_file
 
 
 class ElementType(StrEnum):
@@ -91,26 +86,6 @@ class DocumentManifest:
     byte_size: int
     modified_ns: int
     pipeline_version: str = "pdf-evidence-v2"
-
-    @classmethod
-    def from_pdf(cls, pdf_path: Path) -> DocumentManifest:
-        stat = pdf_path.stat()
-        digest = sha256_file(pdf_path)
-        page_count = len(PdfReader(str(pdf_path)).pages)
-        slug = re.sub(r"[^a-z0-9]+", "-", pdf_path.stem.lower()).strip("-") or "pdf"
-        return cls(
-            document_id=f"{slug}-{digest[:12]}",
-            source_file=str(pdf_path.resolve()),
-            sha256=digest,
-            page_count=page_count,
-            byte_size=stat.st_size,
-            modified_ns=stat.st_mtime_ns,
-        )
-
-    def assert_source_unchanged(self, pdf_path: Path) -> None:
-        stat = pdf_path.stat()
-        if stat.st_size != self.byte_size or sha256_file(pdf_path) != self.sha256:
-            raise RuntimeError("The source PDF changed while it was being processed.")
 
 
 @dataclass(frozen=True)

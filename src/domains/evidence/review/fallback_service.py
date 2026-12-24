@@ -7,10 +7,11 @@ from pathlib import Path
 from typing import Any
 
 from src.domains.evidence.evidence_contract import DetectedElement, ReviewStatus
-from src.storage.json_repository import write_json
+from src.domains.evidence.ports_contract import EvidenceStore
 
 
 def record_codex_visual_fallback(
+    store: EvidenceStore,
     packet: Path,
     *,
     element_id: str,
@@ -22,7 +23,7 @@ def record_codex_visual_fallback(
     disagreements = disagreements or []
     ambiguous_regions = ambiguous_regions or []
     evidence_opened = media_available and all(
-        (packet / name).exists()
+        store.exists(packet / name)
         for name in ("full_page_original.png", "element_crop_normalized.png")
     )
     if not evidence_opened:
@@ -35,7 +36,7 @@ def record_codex_visual_fallback(
         # A model-only agreement is useful review evidence, not human truth.
         status = ReviewStatus.MACHINE_REVIEWED
         reason = "codex_visual_evidence_readable"
-    return write_json(
+    return store.write_json(
         packet / "codex_fallback_review.json",
         {
             "schema_version": "1.0",
@@ -51,6 +52,7 @@ def record_codex_visual_fallback(
 
 
 def write_fallback_request(
+    store: EvidenceStore,
     packet: Path,
     pdf_path: Path,
     element: DetectedElement,
@@ -58,7 +60,7 @@ def write_fallback_request(
     reason: str,
 ) -> Path:
     """Persist a deterministic hand-off for Codex or a human visual reviewer."""
-    return write_json(
+    return store.write_json(
         packet / "fallback_request.json",
         {
             "schema_version": "1.0",

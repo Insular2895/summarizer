@@ -7,7 +7,7 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from src.adapters.pdf.pypdf_adapter import analyze_pdf_complexity
-from src.domains.documents.engine_rules import PdfEnginePlan, choose_engine_order
+from src.domains.documents import PdfEnginePlan, choose_engine_order
 
 
 def build_pdf_engine_plan(pdf_path: Path) -> PdfEnginePlan:

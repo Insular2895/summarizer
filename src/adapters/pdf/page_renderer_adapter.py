@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from src.domains.evidence.evidence_contract import BoundingBox, PageLayout
+from src.domains.evidence import BoundingBox, PageLayout
 
 
 class PdfRenderError(RuntimeError):

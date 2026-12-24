@@ -20,6 +20,18 @@ class PdfComplexity:
     reasons: list[str] = field(default_factory=list)
 
 
+# À partir de combien, combien de points, et pourquoi. Le palier le plus haut d'abord.
+Step = tuple[int, int, str]
+PAGES: tuple[Step, ...] = ((150, 2, "document long"), (60, 1, "document de taille moyenne"))
+IMAGES: tuple[Step, ...] = ((8, 2, "nombreuses images détectées"), (3, 1, "images détectées"))
+TABLES: tuple[Step, ...] = (
+    (10, 2, "structure de tableaux probable"),
+    (3, 1, "quelques tableaux probables"),
+)
+FORMULAS: tuple[Step, ...] = (
+    (5, 2, "formules ou notation technique probable"),
+    (1, 1, "notation technique détectée"),
+)
 FORMULA_RE = re.compile(r"[∑∫√≈≤≥∞]|(?:\b[a-zA-Z]\s*=\s*[-+*/()\w\s]+)")
 
 
@@ -58,43 +70,23 @@ def classify(
     formula_hints: int,
     scanned_likely: bool,
 ) -> tuple[str, list[str]]:
-    reasons: list[str] = []
-    score = 0
-    if scanned_likely:
-        score += 4
-        reasons.append("PDF probablement scanné ou très visuel")
-    if page_count >= 150:
-        score += 2
-        reasons.append("document long")
-    elif page_count >= 60:
-        score += 1
-        reasons.append("document de taille moyenne")
-    if image_count >= 8:
-        score += 2
-        reasons.append("nombreuses images détectées")
-    elif image_count >= 3:
-        score += 1
-        reasons.append("images détectées")
-    if table_hints >= 10:
-        score += 2
-        reasons.append("structure de tableaux probable")
-    elif table_hints >= 3:
-        score += 1
-        reasons.append("quelques tableaux probables")
-    if formula_hints >= 5:
-        score += 2
-        reasons.append("formules ou notation technique probable")
-    elif formula_hints >= 1:
-        score += 1
-        reasons.append("notation technique détectée")
-    if avg_chars >= 900 and score == 0:
-        reasons.append("texte extractible dense et simple")
+    found = [(4, "PDF probablement scanné ou très visuel")] if scanned_likely else []
+    measures = (page_count, image_count, table_hints, formula_hints)
+    for value, steps in zip(measures, (PAGES, IMAGES, TABLES, FORMULAS), strict=True):
+        found += _highest_step(value, steps)
+    if avg_chars >= 900 and not found:
+        found.append((0, "texte extractible dense et simple"))
     if avg_chars < 120 and not scanned_likely:
-        score += 1
-        reasons.append("peu de texte extractible")
+        found.append((1, "peu de texte extractible"))
+    reasons = [reason for _, reason in found] or ["texte extractible simple"]
+    return _level(sum(points for points, _ in found)), reasons
 
+
+def _level(score: int) -> str:
     if score >= 4:
-        return "high", reasons
-    if score >= 2:
-        return "medium", reasons
-    return "low", reasons or ["texte extractible simple"]
+        return "high"
+    return "medium" if score >= 2 else "low"
+
+
+def _highest_step(value: int, steps: tuple[Step, ...]) -> list[tuple[int, str]]:
+    return [(points, reason) for least, points, reason in steps if value >= least][:1]

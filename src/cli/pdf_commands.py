@@ -1,4 +1,4 @@
-"""Commandes PDF."""
+"""Commandes PDF. Les options portent le nom des champs de `DocumentRequest`."""
 
 from __future__ import annotations
 
@@ -7,12 +7,14 @@ from typing import Annotated
 
 import typer
 
-from src.cli.app import app, console, fail
-from src.domains.documents.document_service import run_pdf, run_pdf_batch
+from src.cli.app import app, chosen_options, console, readable_errors
+from src.composition import document_service
+from src.domains.documents import DocumentRequest
 
 
 @app.command()
 def pdf(
+    context: typer.Context,
     file: Annotated[Path, typer.Option("--file")],
     engine: str = "auto",
     mode: str = "deep",
@@ -27,29 +29,12 @@ def pdf(
     technical_evidence: bool = True,
     visual_review: bool = True,
 ) -> None:
-    _ = resume
-    try:
-        output = run_pdf(
-            file,
-            engine=engine,
-            mode=mode,
-            user_instruction=instruction,
-            export_graphipy=export_graphipy,
-            delete_cache=delete_cache,
-            overwrite=overwrite,
-            dry_run=dry_run,
-            max_pages=max_pages,
-            ocr_language=ocr_language,
-            technical_evidence=technical_evidence,
-            visual_review=visual_review,
-        )
-    except Exception as exc:
-        fail(exc)
-    console.print(f"Output: {output}")
+    _summarize(DocumentRequest(file, **chosen_options(context, DocumentRequest)))
 
 
 @app.command("run-pdf")
 def run_pdf_full(
+    context: typer.Context,
     file: Annotated[Path, typer.Argument(help="PDF file to summarize.")],
     engine: str = "auto",
     mode: str = "deep",
@@ -64,29 +49,12 @@ def run_pdf_full(
     technical_evidence: bool = True,
     visual_review: bool = True,
 ) -> None:
-    _ = resume
-    try:
-        output = run_pdf(
-            file,
-            engine=engine,
-            mode=mode,
-            user_instruction=instruction,
-            export_graphipy=export_graphipy,
-            delete_cache=delete_cache,
-            overwrite=overwrite,
-            dry_run=dry_run,
-            max_pages=max_pages,
-            ocr_language=ocr_language,
-            technical_evidence=technical_evidence,
-            visual_review=visual_review,
-        )
-    except Exception as exc:
-        fail(exc)
-    console.print(f"Output: {output}")
+    _summarize(DocumentRequest(file, **chosen_options(context, DocumentRequest)))
 
 
 @app.command("pdf-batch")
 def pdf_batch(
+    context: typer.Context,
     dir: Annotated[Path, typer.Option("--dir")],
     engine: str = "auto",
     mode: str = "deep",
@@ -101,22 +69,13 @@ def pdf_batch(
     technical_evidence: bool = True,
     visual_review: bool = True,
 ) -> None:
-    _ = resume
-    try:
-        outputs = run_pdf_batch(
-            dir,
-            engine=engine,
-            mode=mode,
-            user_instruction=instruction,
-            export_graphipy=export_graphipy,
-            delete_cache=delete_cache,
-            overwrite=overwrite,
-            dry_run=dry_run,
-            max_pages=max_pages,
-            ocr_language=ocr_language,
-            technical_evidence=technical_evidence,
-            visual_review=visual_review,
-        )
-    except Exception as exc:
-        fail(exc)
+    request = DocumentRequest(dir, **chosen_options(context, DocumentRequest))
+    with readable_errors():
+        outputs = document_service(console.print).summarize_folder(dir, request)
     console.print(f"Generated: {len(outputs)}")
+
+
+def _summarize(request: DocumentRequest) -> None:
+    with readable_errors():
+        output = document_service(console.print).summarize(request)
+    console.print(f"Output: {output}")

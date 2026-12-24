@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from rich.panel import Panel
@@ -19,32 +20,39 @@ def run_interactive_menu(root_dir: Path | None = None) -> None:
     root = root_dir or project_path()
     while True:
         _print_header()
-        choice = Prompt.ask(
-            "Choix",
-            choices=["1", "2", "3", "4", "5", "6", "7", "8"],
-            default="1",
-        )
-        if choice == "1":
-            run_pdf_flow(root)
-        elif choice == "2":
-            run_youtube_flow(root)
-        elif choice == "3":
-            run_youtube_batch(root)
-        elif choice == "4":
-            run_command([str(root / "runpdf"), "--engines-status"], root)
-        elif choice == "5":
-            args = [str(root / "runpdf"), "--setup-engines"]
-            if Confirm.ask("Télécharger aussi les modèles MinerU ?", default=False):
-                args.append("--download-mineru-models")
-            run_command(args, root)
-        elif choice == "6":
-            run_command([sys.executable, "-m", "src.cli", "cleanup", "--cache"], root)
-        elif choice == "7":
-            print_usage_summary()
-        else:
+        choice = Prompt.ask("Choix", choices=[*ACTIONS, QUIT], default="1")
+        if choice == QUIT:
             console.print("À bientôt.")
             return
+        ACTIONS[choice](root)
         console.print("\n[dim]Job terminé. Retour au menu…[/]\n")
+
+
+def _show_engines(root: Path) -> None:
+    run_command([str(root / "runpdf"), "--engines-status"], root)
+
+
+def _install_engines(root: Path) -> None:
+    args = [str(root / "runpdf"), "--setup-engines"]
+    if Confirm.ask("Télécharger aussi les modèles MinerU ?", default=False):
+        args.append("--download-mineru-models")
+    run_command(args, root)
+
+
+def _clean_cache(root: Path) -> None:
+    run_command([sys.executable, "-m", "src.cli", "cleanup", "--cache"], root)
+
+
+QUIT = "8"
+ACTIONS: dict[str, Callable[[Path], None]] = {
+    "1": run_pdf_flow,
+    "2": run_youtube_flow,
+    "3": run_youtube_batch,
+    "4": _show_engines,
+    "5": _install_engines,
+    "6": _clean_cache,
+    "7": lambda _root: print_usage_summary(),
+}
 
 
 def _print_header() -> None:

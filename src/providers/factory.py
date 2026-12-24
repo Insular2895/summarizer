@@ -7,8 +7,8 @@ import os
 from dotenv import load_dotenv
 
 from src.config.paths import project_path
-from src.domains.costs.call_meter_service import CallMeter
-from src.domains.models.model_contract import LLMClient, LLMError
+from src.domains.costs import CallMeter
+from src.domains.models import LLMClient, LLMError
 from src.providers.anthropic_adapter import AnthropicClient
 from src.providers.gemini_adapter import GeminiClient
 from src.providers.openai_adapter import OpenAICompatibleClient

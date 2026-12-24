@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from src.config.settings import load_models
+from collections.abc import Mapping
+
 from src.domains.models.model_contract import ModelConfig
 
 
 class ModelRouter:
-    def __init__(self, models: dict[str, ModelConfig] | None = None) -> None:
-        self.models = models or load_models()
+    def __init__(self, models: Mapping[str, ModelConfig]) -> None:
+        self.models = models
 
     def for_video(self, token_count: int) -> ModelConfig:
         if token_count > self.models["video_simple"].max_input_tokens:

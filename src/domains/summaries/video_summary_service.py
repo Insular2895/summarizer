@@ -5,25 +5,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from src.config.paths import project_path
-from src.domains.models.model_contract import LLMClient
-from src.domains.models.routing_rules import ModelRouter
-from src.domains.models.token_rules import count_tokens
+from src.domains.models import count_tokens
 from src.domains.summaries.frontmatter_rules import frontmatter_video
-from src.providers.factory import create_llm_client
-from src.storage.files_repository import ensure_dir
+from src.domains.summaries.summary_contract import SummaryTools
 
 
 class VideoSummarizer:
-    def __init__(
-        self,
-        client: LLMClient | None = None,
-        router: ModelRouter | None = None,
-        prompt_path: Path | None = None,
-    ) -> None:
-        self.client = client
-        self.router = router or ModelRouter()
-        self.prompt_path = prompt_path or project_path("prompts", "video_summary.md")
+    def __init__(self, tools: SummaryTools) -> None:
+        self.tools = tools
 
     def summarize(
         self,
@@ -33,9 +22,9 @@ class VideoSummarizer:
         output_path: Path,
         summary_focus: str | None = None,
     ) -> tuple[Path, str]:
-        model = self.router.for_video(count_tokens(transcript))
-        client = self.client or create_llm_client()
-        prompt = self.prompt_path.read_text(encoding="utf-8").rstrip()
+        model = self.tools.router.for_video(count_tokens(transcript))
+        client = self.tools.client()
+        prompt = self.tools.prompt.rstrip()
         metadata = json.dumps(
             {"title": title, "url": url},
             ensure_ascii=False,
@@ -57,9 +46,5 @@ class VideoSummarizer:
                 "le transcript permet ou ne permet pas de conclure."
             )
         summary = client.generate(prompt, transcript, model)
-        ensure_dir(output_path.parent)
-        output_path.write_text(
-            f"{frontmatter_video(title, url)}\n{summary.strip()}\n",
-            encoding="utf-8",
-        )
-        return output_path, model.model
+        text = f"{frontmatter_video(title, url)}\n{summary.strip()}\n"
+        return self.tools.write_text(output_path, text), model.model

@@ -1,4 +1,4 @@
-"""Commandes vidéo et playlist."""
+"""Commandes vidéo et playlist. Les options portent le nom des champs de `VideoOptions`."""
 
 from __future__ import annotations
 
@@ -7,14 +7,15 @@ from typing import Annotated
 
 import typer
 
-from src.cli.app import app, console, fail
-from src.domains.jobs.job_contract import manifest_summary
-from src.domains.videos.playlist_service import run_playlist, run_video_batch, run_youtube_source
-from src.domains.videos.video_service import run_video
+from src.cli.app import app, chosen_options, console, readable_errors
+from src.composition import video_service
+from src.domains.jobs import JobManifest, manifest_summary
+from src.domains.videos import VideoOptions, VideoService
 
 
 @app.command()
 def video(
+    context: typer.Context,
     url: Annotated[str, typer.Option("--url")],
     ask_each: bool = False,
     keep_all: bool = False,
@@ -25,25 +26,14 @@ def video(
     dry_run: bool = False,
     focus: str = "",
 ) -> None:
-    _ = resume
-    try:
-        status = run_video(
-            url,
-            ask_each=ask_each,
-            keep_all=keep_all,
-            export_graphipy=export_graphipy,
-            delete_cache=delete_cache,
-            overwrite=overwrite,
-            dry_run=dry_run,
-            summary_focus=focus,
-        )
-    except Exception as exc:
-        fail(exc)
-    console.print(status)
+    with readable_errors():
+        result = _service().summarize_url(url, _options(context, focus))
+    console.print(result)
 
 
 @app.command("run-youtube")
 def run_youtube(
+    context: typer.Context,
     source: Annotated[
         str,
         typer.Argument(help="YouTube video URL, playlist URL, or local legacy playlist directory."),
@@ -58,29 +48,16 @@ def run_youtube(
     limit: int | None = None,
     focus: str = "",
 ) -> None:
-    try:
-        result = run_youtube_source(
-            source,
-            ask_each=ask_each,
-            keep_all=keep_all,
-            export_graphipy=export_graphipy,
-            delete_cache=delete_cache,
-            overwrite=overwrite,
-            resume=resume,
-            dry_run=dry_run,
-            limit=limit,
-            summary_focus=focus,
+    with readable_errors():
+        result = _service().summarize_source(
+            source, _options(context, focus), resume=resume, limit=limit
         )
-    except Exception as exc:
-        fail(exc)
-    if hasattr(result, "videos"):
-        console.print(manifest_summary(result))  # type: ignore[arg-type]
-    else:
-        console.print(result)
+    console.print(manifest_summary(result) if isinstance(result, JobManifest) else result)
 
 
 @app.command("video-batch")
 def video_batch(
+    context: typer.Context,
     file: Annotated[Path, typer.Option("--file")],
     ask_each: bool = False,
     keep_all: bool = False,
@@ -91,25 +68,14 @@ def video_batch(
     dry_run: bool = False,
     focus: str = "",
 ) -> None:
-    _ = resume
-    try:
-        manifest = run_video_batch(
-            file,
-            ask_each=ask_each,
-            keep_all=keep_all,
-            export_graphipy=export_graphipy,
-            delete_cache=delete_cache,
-            overwrite=overwrite,
-            dry_run=dry_run,
-            summary_focus=focus,
-        )
-    except Exception as exc:
-        fail(exc)
-    console.print(manifest_summary(manifest))
+    with readable_errors():
+        result = _service().summarize_list(file, _options(context, focus))
+    console.print(manifest_summary(result))
 
 
 @app.command()
 def playlist(
+    context: typer.Context,
     url: Annotated[str, typer.Option("--url")],
     ask_each: bool = False,
     keep_all: bool = False,
@@ -121,19 +87,16 @@ def playlist(
     limit: int | None = None,
     focus: str = "",
 ) -> None:
-    try:
-        manifest = run_playlist(
-            url,
-            resume=resume,
-            limit=limit,
-            ask_each=ask_each,
-            keep_all=keep_all,
-            export_graphipy=export_graphipy,
-            delete_cache=delete_cache,
-            overwrite=overwrite,
-            dry_run=dry_run,
-            summary_focus=focus,
+    with readable_errors():
+        result = _service().summarize_playlist(
+            url, _options(context, focus), resume=resume, limit=limit
         )
-    except Exception as exc:
-        fail(exc)
-    console.print(manifest_summary(manifest))
+    console.print(manifest_summary(result))
+
+
+def _service() -> VideoService:
+    return video_service(console.print, console.input)
+
+
+def _options(context: typer.Context, focus: str) -> VideoOptions:
+    return VideoOptions(summary_focus=focus, **chosen_options(context, VideoOptions))

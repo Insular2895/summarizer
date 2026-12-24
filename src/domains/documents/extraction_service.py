@@ -4,55 +4,31 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.adapters.pdf.engines_adapter import build_pdf_engine_plan
-from src.adapters.pdf.marker_adapter import extract_pdf_with_marker
-from src.adapters.pdf.mineru_adapter import extract_pdf_with_mineru
-from src.adapters.pdf.ocrmypdf_adapter import extract_pdf_with_ocrmypdf
-from src.adapters.pdf.pypdf_adapter import extract_pdf_with_pypdf
+from src.domains.documents.document_contract import DocumentRequest, DocumentTools
 from src.domains.documents.markdown_rules import is_usable_markdown
-from src.shared.console import console
+
+AUTOMATIC = {"auto", "smart"}
 
 
-def extract_pdf(
-    file_path: Path,
-    cache_dir: Path,
-    engine: str,
-    max_pages: int | None = None,
-    ocr_language: str = "eng",
-) -> Path:
-    if engine == "mineru":
-        return extract_pdf_with_mineru(file_path, cache_dir, max_pages=max_pages)
-    if engine == "marker":
-        return extract_pdf_with_marker(file_path, cache_dir)
-    if engine == "ocrmypdf":
-        return extract_pdf_with_ocrmypdf(
-            file_path,
-            cache_dir,
-            max_pages=max_pages,
-            language=ocr_language,
-        )
-    if engine == "text":
-        return extract_pdf_with_pypdf(file_path, cache_dir, max_pages=max_pages)
-    if engine not in {"auto", "smart"}:
+def extract_pdf(tools: DocumentTools, request: DocumentRequest) -> Path:
+    if request.engine in tools.engines:
+        return tools.engines[request.engine](request)
+    if request.engine not in AUTOMATIC:
         raise ValueError("engine must be auto, smart, mineru, marker, ocrmypdf or text")
-
-    plan = build_pdf_engine_plan(file_path)
-    console.print(f"[cyan]PDF complexity:[/] {plan.complexity.complexity}")
-    console.print(f"[cyan]Engine order:[/] {' -> '.join(plan.fallback_order)}")
+    plan = tools.plan(request.file_path)
+    tools.progress(f"[cyan]PDF complexity:[/] {plan.complexity.complexity}")
+    tools.progress(f"[cyan]Engine order:[/] {' -> '.join(plan.fallback_order)}")
     last_error: Exception | None = None
-    for candidate in plan.fallback_order:
+    for engine in plan.fallback_order:
         try:
-            markdown = extract_pdf(
-                file_path,
-                cache_dir,
-                candidate,
-                max_pages=max_pages,
-                ocr_language=ocr_language,
-            )
-            if is_usable_markdown(markdown.read_text(encoding="utf-8", errors="ignore")):
-                return markdown
-            raise RuntimeError(f"{candidate} produced weak or empty Markdown.")
-        except Exception as exc:
-            last_error = exc
-            console.print(f"[yellow]{candidate} fallback:[/] {exc}")
+            return _usable(tools, engine, tools.engines[engine](request))
+        except Exception as error:
+            last_error = error
+            tools.progress(f"[yellow]{engine} fallback:[/] {error}")
     raise RuntimeError(f"No PDF engine produced usable Markdown: {last_error}") from last_error
+
+
+def _usable(tools: DocumentTools, engine: str, markdown: Path) -> Path:
+    if not is_usable_markdown(tools.store.read_text(markdown)):
+        raise RuntimeError(f"{engine} produced weak or empty Markdown.")
+    return markdown

@@ -13,17 +13,15 @@ from typing import Any
 from dotenv import load_dotenv
 
 from src.config.paths import project_path
-from src.domains.costs.call_meter_service import CallMeter
-from src.domains.costs.cost_contract import CallRequest
-from src.domains.models.model_contract import (
-    LLMError,
-    LLMInvalidJsonError,
-    LLMQuotaError,
-    ModelConfig,
-)
+from src.domains.costs import CallMeter, CallRequest
+from src.domains.models import LLMError, LLMInvalidJsonError, LLMQuotaError, ModelConfig
 from src.providers.http_transport import TRANSPORT_ERRORS, input_tokens_at_most, post_json
 from src.providers.metering import create_meter
 from src.providers.model_override import effective_model_config
+
+MAX_ATTEMPTS = 3
+PASSING_CODES = {408, 409, 429}
+USAGE_KEYS = ("prompt_tokens", "completion_tokens")
 
 
 class OpenAICompatibleClient:
@@ -110,37 +108,40 @@ class OpenAICompatibleClient:
             max_input_tokens,
             model_config.max_output_tokens,
         )
-        last_error: Exception | None = None
-        for attempt in range(3):
+        url = f"{self.base_url}/chat/completions"
+        attempt = 0
+        while True:
             try:
-                raw = post_json(
-                    self.meter,
-                    call,
-                    f"{self.base_url}/chat/completions",
-                    payload,
-                    headers,
-                    self.timeout,
-                    ("prompt_tokens", "completion_tokens"),
-                )
-                if not isinstance(raw, dict):
-                    raise LLMError("OpenAI-compatible provider returned an invalid response.")
-                return raw
-            except urllib.error.HTTPError as exc:
-                message = exc.read().decode("utf-8", errors="replace")
-                last_error = exc
-                if exc.code in {401, 403}:
-                    raise LLMError(f"AI provider authentication failed: {message}") from exc
-                if exc.code not in {408, 409, 429} and exc.code < 500:
-                    raise LLMError(f"AI provider request failed: {message}") from exc
-            except TRANSPORT_ERRORS as exc:
-                last_error = exc
-            if attempt < 2:
-                time.sleep(2**attempt)
-        if isinstance(last_error, urllib.error.HTTPError) and last_error.code == 429:
-            raise LLMQuotaError(
-                f"AI provider quota or rate limit reached: {last_error}"
-            ) from last_error
-        raise LLMError(f"AI provider request failed: {last_error}") from last_error
+                raw = post_json(self.meter, call, url, payload, headers, self.timeout, USAGE_KEYS)
+                break
+            except TRANSPORT_ERRORS as error:
+                attempt += 1
+                if attempt == MAX_ATTEMPTS or not _is_passing(error):
+                    raise _provider_error(error) from error
+                time.sleep(2 ** (attempt - 1))
+        if not isinstance(raw, dict):
+            raise LLMError("OpenAI-compatible provider returned an invalid response.")
+        return raw
+
+
+def _is_passing(error: Exception) -> bool:
+    """Une coupure ou une surcharge peut passer ; une demande refusée le restera."""
+    if not isinstance(error, urllib.error.HTTPError):
+        return True
+    return error.code in PASSING_CODES or error.code >= 500
+
+
+def _provider_error(error: Exception) -> LLMError:
+    if not isinstance(error, urllib.error.HTTPError):
+        return LLMError(f"AI provider request failed: {error}")
+    if error.code == 429:
+        return LLMQuotaError(f"AI provider quota or rate limit reached: {error}")
+    if _is_passing(error):
+        return LLMError(f"AI provider request failed: {error}")
+    message = error.read().decode("utf-8", errors="replace")
+    if error.code in {401, 403}:
+        return LLMError(f"AI provider authentication failed: {message}")
+    return LLMError(f"AI provider request failed: {message}")
 
 
 def _extract_openai_text(response: dict[str, Any]) -> str:

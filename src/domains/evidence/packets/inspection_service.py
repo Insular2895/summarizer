@@ -2,13 +2,9 @@
 
 from __future__ import annotations
 
-from contextlib import suppress
 from dataclasses import asdict
 from pathlib import Path
 
-from src.adapters.desktop_adapter import open_with_desktop
-from src.adapters.pdf.page_renderer_adapter import PdfRenderer
-from src.adapters.pdf.tesseract_adapter import ocr_page
 from src.domains.evidence.detection.detection_rules import detect_elements
 from src.domains.evidence.detection.page_number_rules import page_identity
 from src.domains.evidence.evidence_contract import (
@@ -16,15 +12,15 @@ from src.domains.evidence.evidence_contract import (
     DetectedElement,
     DocumentManifest,
     ElementType,
-    LocalOcrError,
     ReviewStatus,
 )
-from src.domains.evidence.ocr.ocr_rules import should_run_ocr
 from src.domains.evidence.packets.packet_service import build_evidence_packet
-from src.storage.json_repository import write_json
+from src.domains.evidence.page_reading_service import read_page
+from src.domains.evidence.ports_contract import EvidenceTools, OpenPdf
 
 
 def inspect_pdf_element(
+    tools: EvidenceTools,
     pdf_path: Path,
     pdf_page_number: int,
     output_root: Path,
@@ -33,63 +29,45 @@ def inspect_pdf_element(
     bbox: BoundingBox | None = None,
     dpi: int = 450,
     include_context: bool = True,
-    open_images: bool = False,
     ocr_language: str = "eng",
 ) -> Path:
-    manifest = DocumentManifest.from_pdf(pdf_path)
-    page_index = pdf_page_number - 1
-    if page_index < 0 or page_index >= manifest.page_count:
+    manifest = tools.store.fingerprint(pdf_path)
+    if not 1 <= pdf_page_number <= manifest.page_count:
         raise ValueError(
             f"PDF page number must be between 1 and {manifest.page_count}; got {pdf_page_number}"
         )
-    with PdfRenderer(pdf_path) as renderer:
-        layout = renderer.layout(page_index)
-        if should_run_ocr(layout):
-            with suppress(LocalOcrError):
-                layout = ocr_page(
-                    renderer,
-                    page_index,
-                    dpi=min(dpi, 350),
-                    language=ocr_language,
-                ).layout
+    page_index = pdf_page_number - 1
+    with tools.open_pdf(pdf_path) as pdf:
+        layout = read_page(tools, pdf, page_index, dpi=dpi, language=ocr_language).layout
         elements = detect_elements(manifest.document_id, page_index, layout)
         if not elements and bbox is not None:
-            identity = page_identity(
-                manifest.document_id,
-                page_index,
-                renderer.native_text(page_index),
-            )
-            element = DetectedElement(
-                element_id=f"p{pdf_page_number:06d}-manual-crop",
-                element_type=ElementType.FIGURE,
-                page=identity,
-                bbox=bbox,
-                raw_text="",
-                extraction_candidate={"raw_ocr": ""},
-                status=ReviewStatus.NEEDS_VISUAL_REVIEW,
-                alerts=["manual_bbox_inspection"],
-                text_source=layout.text_source,
-            )
+            element = _manual_crop(pdf, manifest, page_index, bbox, layout.text_source)
         else:
             element = _choose_element(elements, element_id)
-        if bbox is not None:
-            element.bbox = bbox
+        element.bbox = bbox or element.bbox
         packet = build_evidence_packet(
-            renderer,
-            manifest,
-            element,
-            output_root,
-            dpi=dpi,
-            include_context=include_context,
+            tools, pdf, manifest, element, output_root, dpi=dpi, include_context=include_context
         )
-    write_json(
-        packet / "inspection.json", {"manifest": asdict(manifest), "element": element.to_dict()}
-    )
-    manifest.assert_source_unchanged(pdf_path)
-    if open_images:
-        open_with_desktop(packet / "full_page_original.png")
-        open_with_desktop(packet / "element_crop_normalized.png")
+    inspection = {"manifest": asdict(manifest), "element": element.to_dict()}
+    tools.store.write_json(packet / "inspection.json", inspection)
+    tools.store.assert_unchanged(manifest, pdf_path)
     return packet
+
+
+def _manual_crop(
+    pdf: OpenPdf, manifest: DocumentManifest, page_index: int, bbox: BoundingBox, text_source: str
+) -> DetectedElement:
+    return DetectedElement(
+        element_id=f"p{page_index + 1:06d}-manual-crop",
+        element_type=ElementType.FIGURE,
+        page=page_identity(manifest.document_id, page_index, pdf.native_text(page_index)),
+        bbox=bbox,
+        raw_text="",
+        extraction_candidate={"raw_ocr": ""},
+        status=ReviewStatus.NEEDS_VISUAL_REVIEW,
+        alerts=["manual_bbox_inspection"],
+        text_source=text_source,
+    )
 
 
 def _choose_element(elements: list[DetectedElement], element_id: str | None) -> DetectedElement:

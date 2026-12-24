@@ -2,6 +2,7 @@ from pathlib import Path
 
 from src.domains.models.model_contract import ModelConfig
 from src.domains.summaries.video_summary_service import VideoSummarizer
+from tests.engine import summary_tools
 
 
 class FakeClient:
@@ -35,9 +36,7 @@ def test_video_summary_passes_title_and_url_as_untrusted_metadata(
     output_path = tmp_path / "video.md"
 
     VideoSummarizer(
-        client=client,
-        router=FakeRouter(),  # type: ignore[arg-type]
-        prompt_path=prompt_path,
+        summary_tools(client, prompt_path.read_text(encoding="utf-8"), FakeRouter())
     ).summarize(
         'Pourquoi ce produit vaut "1 milliard" ?',
         "https://www.youtube.com/watch?v=example",
@@ -76,9 +75,7 @@ def test_video_summary_adds_optional_user_focus(tmp_path: Path) -> None:
     prompt_path.write_text("Analyse la source.", encoding="utf-8")
 
     VideoSummarizer(
-        client=client,
-        router=FakeRouter(),  # type: ignore[arg-type]
-        prompt_path=prompt_path,
+        summary_tools(client, prompt_path.read_text(encoding="utf-8"), FakeRouter())
     ).summarize(
         "Pourquoi les ponts vibrent-ils ?",
         "https://www.youtube.com/watch?v=example",

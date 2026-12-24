@@ -9,7 +9,7 @@ import yaml
 from dotenv import load_dotenv
 
 from src.config.paths import project_path
-from src.domains.models.model_contract import ModelConfig
+from src.domains.models import ModelConfig
 
 
 def load_yaml(path: Path) -> dict[str, Any]:

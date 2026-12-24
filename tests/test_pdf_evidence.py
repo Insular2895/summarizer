@@ -18,9 +18,6 @@ from src.domains.evidence.evidence_contract import (
     PageLayout,
     ReviewStatus,
 )
-from src.domains.evidence.evidence_service import TechnicalPdfEvidencePipeline
-from src.domains.evidence.packets.inspection_service import inspect_pdf_element
-from src.domains.evidence.review.visual_review_service import VisualReviewer
 from src.domains.evidence.validation.arithmetic_rules import check_arithmetic_expressions
 from src.domains.evidence.validation.deterministic_rules import run_deterministic_checks
 from src.domains.evidence.validation.review_schema_rules import validate_visual_review_response
@@ -28,6 +25,7 @@ from src.domains.evidence.validation.status_rules import status_after_visual_rev
 from src.domains.models.model_contract import ModelConfig
 from src.providers.gemini_adapter import GeminiInvalidJsonError, GeminiQuotaError
 from src.storage.json_repository import sha256_file
+from tests.engine import evidence_pipeline, inspect_element, visual_reviewer
 
 
 def _page() -> PageIdentity:
@@ -361,7 +359,7 @@ def test_pipeline_writes_sidecar_evidence_and_preserves_source(tmp_path: Path) -
     _make_native_pdf(pdf)
     digest = sha256_file(pdf)
 
-    result = TechnicalPdfEvidencePipeline(
+    result = evidence_pipeline(
         reviewer=_ConfirmingReviewer(),
         max_visual_calls=5,
     ).run(pdf, tmp_path / "result")
@@ -384,7 +382,7 @@ def test_inspection_command_preserves_pdf_and_writes_separate_packet(tmp_path: P
     _make_native_pdf(pdf)
     digest = sha256_file(pdf)
 
-    packet = inspect_pdf_element(
+    packet = inspect_element(
         pdf,
         1,
         tmp_path / "inspection",
@@ -402,7 +400,7 @@ def test_inspection_command_preserves_pdf_and_writes_separate_packet(tmp_path: P
 def test_pipeline_generates_fallback_request_when_visual_review_fails(tmp_path: Path) -> None:
     pdf = tmp_path / "technical.pdf"
     _make_native_pdf(pdf)
-    result = TechnicalPdfEvidencePipeline(reviewer=_FailingReviewer()).run(pdf, tmp_path / "failed")
+    result = evidence_pipeline(reviewer=_FailingReviewer()).run(pdf, tmp_path / "failed")
     sidecar = json.loads(result.sidecar_path.read_text(encoding="utf-8"))
     first = sidecar["elements"][0]
     packet = result.evidence_root / first["element_id"]
@@ -425,9 +423,7 @@ def test_pipeline_opens_quota_circuit_after_first_failed_review(tmp_path: Path) 
     document.close()
     reviewer = _QuotaReviewer()
 
-    result = TechnicalPdfEvidencePipeline(reviewer=reviewer, max_visual_calls=40).run(
-        pdf, tmp_path / "quota"
-    )
+    result = evidence_pipeline(reviewer=reviewer, max_visual_calls=40).run(pdf, tmp_path / "quota")
     sidecar = json.loads(result.sidecar_path.read_text(encoding="utf-8"))
     quality = json.loads(result.quality_report_path.read_text(encoding="utf-8"))
 
@@ -450,9 +446,7 @@ def test_pipeline_generates_fallback_request_for_unresolved_visual_review(
 ) -> None:
     pdf = tmp_path / "technical.pdf"
     _make_native_pdf(pdf)
-    result = TechnicalPdfEvidencePipeline(reviewer=_AmbiguousReviewer()).run(
-        pdf, tmp_path / "ambiguous"
-    )
+    result = evidence_pipeline(reviewer=_AmbiguousReviewer()).run(pdf, tmp_path / "ambiguous")
     sidecar = json.loads(result.sidecar_path.read_text(encoding="utf-8"))
     first = sidecar["elements"][0]
     packet = result.evidence_root / first["element_id"]
@@ -466,7 +460,7 @@ def test_scanned_page_uses_local_ocr_before_detection(tmp_path: Path) -> None:
     pdf = tmp_path / "scan.pdf"
     _make_scanned_pdf(pdf, tmp_path)
 
-    result = TechnicalPdfEvidencePipeline(
+    result = evidence_pipeline(
         visual_review_enabled=False,
         reviewer=None,
         dpi=200,
@@ -503,7 +497,7 @@ def test_gemini_reviewer_attempts_one_structured_repair(tmp_path: Path) -> None:
     prompt = tmp_path / "prompt.md"
     prompt.write_text("Return JSON.", encoding="utf-8")
     client = _RepairingClient(_review(element))
-    reviewer = VisualReviewer(
+    reviewer = visual_reviewer(
         client,  # type: ignore[arg-type]
         ModelConfig("test", "test", 1000, 1000, 0.0),
         prompt,
@@ -528,7 +522,7 @@ def test_gemini_reviewer_repairs_invalid_json_once(tmp_path: Path) -> None:
     prompt = tmp_path / "prompt.md"
     prompt.write_text("Return JSON.", encoding="utf-8")
     client = _RepairingClient(_review(element), invalid_json=True)
-    reviewer = VisualReviewer(
+    reviewer = visual_reviewer(
         client,  # type: ignore[arg-type]
         ModelConfig("test", "test", 1000, 1000, 0.0),
         prompt,

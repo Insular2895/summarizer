@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from src.domains.summaries.pdf_summary_service import PdfSummarizer
+from tests.engine import summary_tools
 
 
 class FakeGeminiClient:
@@ -16,7 +17,7 @@ def test_pdf_summary_defaults_to_neutral_chapter_reading(tmp_path: Path) -> None
     client = FakeGeminiClient()
     output = tmp_path / "book.md"
 
-    PdfSummarizer(client=client).summarize(
+    PdfSummarizer(summary_tools(client, "Prompt.")).summarize(
         "Book",
         "book.pdf",
         "# Chapitre 1\n\n" + ("Un contenu suffisamment long. " * 30),
@@ -31,7 +32,7 @@ def test_pdf_summary_adds_user_instruction_when_provided(tmp_path: Path) -> None
     client = FakeGeminiClient()
     output = tmp_path / "book.md"
 
-    PdfSummarizer(client=client).summarize(
+    PdfSummarizer(summary_tools(client, "Prompt.")).summarize(
         "Book",
         "book.pdf",
         "# Chapitre 1\n\n" + ("Un contenu suffisamment long. " * 30),

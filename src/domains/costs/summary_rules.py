@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 
 from src.domains.costs.cost_contract import CallRecord
@@ -22,24 +23,28 @@ class UsageSummary:
 
 def summarize(records: list[CallRecord], budget: float | None, month: str) -> UsageSummary:
     """`month` (AAAA-MM) borne le budget restant ; les totaux couvrent tout le journal."""
-    this_month = _total([record for record in records if record.timestamp[:7] == month])
-    remaining = None
-    if budget is not None:
-        remaining = round(budget - (this_month or 0), 8)
+    statuses = Counter(record.status for record in records)
     return UsageSummary(
         request_count=len(records),
-        successful_requests=sum(record.status == "success" for record in records),
-        failed_requests=sum(record.status == "failed" for record in records),
+        successful_requests=statuses["success"],
+        failed_requests=statuses["failed"],
         input_tokens=sum(record.input_tokens for record in records),
         output_tokens=sum(record.output_tokens for record in records),
         estimated_cost_usd=_total(records),
         budget_usd=budget,
-        budget_remaining_usd=remaining,
+        budget_remaining_usd=_remaining(records, budget, month),
         by_model={
             model: _line([record for record in records if record.model == model])
             for model in dict.fromkeys(record.model for record in records)
         },
     )
+
+
+def _remaining(records: list[CallRecord], budget: float | None, month: str) -> float | None:
+    if budget is None:
+        return None
+    spent = _total([record for record in records if record.timestamp[:7] == month])
+    return round(budget - (spent or 0), 8)
 
 
 def _line(records: list[CallRecord]) -> dict[str, int | float | None]:

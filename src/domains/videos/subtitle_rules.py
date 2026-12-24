@@ -18,20 +18,22 @@ TAG_RE = re.compile(r"<[^>]+>")
 
 
 def subtitle_to_text(subtitle: str) -> str:
+    """Une ligne répétée par le défilement des sous-titres n'est gardée qu'une fois."""
     lines: list[str] = []
-    seen_consecutive: str | None = None
     for raw_line in subtitle.splitlines():
         line = raw_line.strip()
-        if not line or line.isdigit() or line.upper() == "WEBVTT":
+        if _is_metadata(line):
             continue
-        if TIMESTAMP_RE.match(line) or WEBVTT_TIMESTAMP_RE.match(line):
-            continue
-        if line.startswith(("NOTE", "STYLE", "REGION")):
-            continue
-        line = html.unescape(TAG_RE.sub("", line)).strip()
-        line = re.sub(r"\s+", " ", line)
-        if not line or line == seen_consecutive:
-            continue
-        lines.append(line)
-        seen_consecutive = line
+        spoken = html.unescape(TAG_RE.sub("", line)).strip()
+        spoken = re.sub(r"\s+", " ", spoken)
+        if spoken and spoken != (lines[-1] if lines else None):
+            lines.append(spoken)
     return "\n".join(lines).strip() + ("\n" if lines else "")
+
+
+def _is_metadata(line: str) -> bool:
+    if not line or line.isdigit() or line.upper() == "WEBVTT":
+        return True
+    if TIMESTAMP_RE.match(line) or WEBVTT_TIMESTAMP_RE.match(line):
+        return True
+    return line.startswith(("NOTE", "STYLE", "REGION"))

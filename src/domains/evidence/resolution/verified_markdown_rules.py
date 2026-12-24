@@ -3,111 +3,109 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from typing import Any
 
+HEADER = """\
+# Extraction technique canonique vérifiée
 
-def write_verified_markdown(path: Path, sidecar: dict[str, Any]) -> Path:
+> Seuls les éléments portant le statut `human_verified` sont canoniques ici.
+> L'OCR brut et les lectures machine restent dans le sidecar pour l'audit.
+"""
+
+
+def verified_markdown(sidecar: dict[str, Any]) -> str:
     manifest = sidecar.get("manifest", {})
+    elements = [value for value in sidecar.get("elements", []) if isinstance(value, dict)]
+    verified = [element for element in elements if _is_verified(element)]
     lines = [
-        "# Extraction technique canonique vérifiée",
-        "",
-        "> Seuls les éléments portant le statut `human_verified` sont canoniques ici.",
-        "> L'OCR brut et les lectures machine restent dans le sidecar pour l'audit.",
+        *HEADER.splitlines(),
         "",
         f"- Document : `{manifest.get('document_id', '')}`",
         f"- SHA-256 : `{manifest.get('sha256', '')}`",
         "",
     ]
-    verified_count = 0
-    unresolved: list[str] = []
-    for element in sidecar.get("elements", []):
-        if not isinstance(element, dict):
-            continue
-        canonical = element.get("canonical_extraction")
-        if element.get("status") != "human_verified" or not isinstance(canonical, dict):
-            unresolved.append(
-                f"- `{element.get('element_id')}` — `{element.get('status', 'unknown')}`"
-            )
-            continue
-        verified_count += 1
-        page = canonical.get("page", element.get("page", {}))
-        lines.extend(
-            [
-                f"## {element.get('element_id')}",
-                "",
-                f"- Page PDF : {page.get('pdf_page_number', 'inconnue')}",
-                f"- Page imprimée : {page.get('printed_page_normalized') or 'non validée'}",
-                f"- Type : `{element.get('element_type')}`",
-                f"- Revue : `{canonical.get('review_id')}`",
-                "",
-            ]
-        )
-        lines.extend(_render_structure(canonical.get("structure", {})))
-        lines.append("")
-    if not verified_count:
-        lines.extend(["Aucun élément n'a encore été validé humainement.", ""])
-    if unresolved:
-        lines.extend(
-            [
-                "## Éléments non canoniques",
-                "",
-                "Ces éléments restent exclus de tout usage quantitatif :",
-                "",
-                *unresolved,
-                "",
-            ]
-        )
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
-    temporary.replace(path)
-    return path
+    for element in verified:
+        lines += _section(element)
+    if not verified:
+        lines += ["Aucun élément n'a encore été validé humainement.", ""]
+    lines += _unresolved([element for element in elements if not _is_verified(element)])
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _is_verified(element: dict[str, Any]) -> bool:
+    canonical = element.get("canonical_extraction")
+    return element.get("status") == "human_verified" and isinstance(canonical, dict)
+
+
+def _section(element: dict[str, Any]) -> list[str]:
+    canonical = element["canonical_extraction"]
+    page = canonical.get("page", element.get("page", {}))
+    return [
+        f"## {element.get('element_id')}",
+        "",
+        f"- Page PDF : {page.get('pdf_page_number', 'inconnue')}",
+        f"- Page imprimée : {page.get('printed_page_normalized') or 'non validée'}",
+        f"- Type : `{element.get('element_type')}`",
+        f"- Revue : `{canonical.get('review_id')}`",
+        "",
+        *_render_structure(canonical.get("structure", {})),
+        "",
+    ]
+
+
+def _unresolved(elements: list[dict[str, Any]]) -> list[str]:
+    if not elements:
+        return []
+    return [
+        "## Éléments non canoniques",
+        "",
+        "Ces éléments restent exclus de tout usage quantitatif :",
+        "",
+        *[f"- `{item.get('element_id')}` — `{item.get('status', 'unknown')}`" for item in elements],
+        "",
+    ]
 
 
 def _render_structure(structure: Any) -> list[str]:
     if not isinstance(structure, dict):
-        return ["```json", json.dumps(structure, ensure_ascii=False, indent=2), "```"]
-    lines: list[str] = []
-    caption = structure.get("caption")
-    if caption:
-        lines.extend([f"**{caption}**", ""])
-    content = structure.get("content")
+        return _json_block(structure)
+    caption, content = structure.get("caption"), structure.get("content")
+    lines = [f"**{caption}**", ""] if caption else []
     if isinstance(content, list):
         for item in content:
-            if not isinstance(item, dict):
-                continue
-            if item.get("type") == "text_block" and item.get("text"):
-                lines.extend([str(item["text"]), ""])
-            elif item.get("type") == "table":
-                lines.extend(_render_markdown_table(item.get("headers"), item.get("data")))
-                lines.append("")
+            lines += _render_item(item)
     elif isinstance(structure.get("columns"), list) and isinstance(structure.get("rows"), list):
-        lines.extend(_render_markdown_table(structure["columns"], structure["rows"]))
-    if not lines:
-        lines.extend(["```json", json.dumps(structure, ensure_ascii=False, indent=2), "```"])
-    return lines
+        lines += _render_markdown_table(structure["columns"], structure["rows"])
+    return lines or _json_block(structure)
+
+
+def _render_item(item: Any) -> list[str]:
+    if not isinstance(item, dict):
+        return []
+    if item.get("type") == "text_block" and item.get("text"):
+        return [str(item["text"]), ""]
+    if item.get("type") == "table":
+        return [*_render_markdown_table(item.get("headers"), item.get("data")), ""]
+    return []
 
 
 def _render_markdown_table(headers: Any, rows: Any) -> list[str]:
     if not isinstance(headers, list) or not headers or not isinstance(rows, list):
-        return [
-            "```json",
-            json.dumps({"headers": headers, "data": rows}, ensure_ascii=False, indent=2),
-            "```",
-        ]
-    normalized_headers = [_markdown_cell(value) for value in headers]
-    lines = [
-        "| " + " | ".join(normalized_headers) + " |",
-        "| " + " | ".join("---" for _ in normalized_headers) + " |",
-    ]
-    for row in rows:
-        if isinstance(row, list):
-            cells = [_markdown_cell(value) for value in row]
-            cells += [""] * max(0, len(normalized_headers) - len(cells))
-            lines.append("| " + " | ".join(cells[: len(normalized_headers)]) + " |")
-    return lines
+        return _json_block({"headers": headers, "data": rows})
+    width = len(headers)
+    body = [_table_row(row, width) for row in rows if isinstance(row, list)]
+    return [_table_row(headers, width), "| " + " | ".join(["---"] * width) + " |", *body]
+
+
+def _table_row(values: list[Any], width: int) -> str:
+    cells = [_markdown_cell(value) for value in values]
+    cells += [""] * max(0, width - len(cells))
+    return "| " + " | ".join(cells[:width]) + " |"
 
 
 def _markdown_cell(value: Any) -> str:
     return str(value).replace("|", "\\|").replace("\n", "<br>")
+
+
+def _json_block(value: Any) -> list[str]:
+    return ["```json", json.dumps(value, ensure_ascii=False, indent=2), "```"]

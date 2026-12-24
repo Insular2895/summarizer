@@ -2,12 +2,8 @@
 
 from __future__ import annotations
 
-import json
-from dataclasses import asdict, dataclass, field
-from pathlib import Path
+from dataclasses import dataclass, field
 from typing import Any
-
-from src.storage.files_repository import ensure_dir
 
 
 @dataclass
@@ -25,24 +21,6 @@ class VideoStatus:
 class JobManifest:
     playlist_title: str
     videos: list[VideoStatus] = field(default_factory=list)
-
-    @classmethod
-    def load_or_create(cls, path: Path, playlist_title: str) -> JobManifest:
-        if path.exists():
-            data = json.loads(path.read_text(encoding="utf-8"))
-            return cls(
-                playlist_title=data.get("playlist_title", playlist_title),
-                videos=[VideoStatus(**item) for item in data.get("videos", [])],
-            )
-        return cls(playlist_title=playlist_title)
-
-    def save(self, path: Path) -> Path:
-        ensure_dir(path.parent)
-        path.write_text(
-            json.dumps(asdict(self), indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
-        )
-        return path
 
     def upsert_video(self, status: VideoStatus) -> None:
         for index, current in enumerate(self.videos):

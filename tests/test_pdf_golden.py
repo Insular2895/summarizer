@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from src.domains.evidence.evaluation.golden_rules import evaluate_sidecar_against_golden_set
+from tests.engine import score_against
 
 
 def _write_annotation(
@@ -74,7 +74,7 @@ def test_correct_human_verified_quantitative_value_passes(tmp_path: Path) -> Non
         },
     )
 
-    report = evaluate_sidecar_against_golden_set(_sidecar(raw_text="Gamma +2.80"), tmp_path)
+    report = score_against(_sidecar(raw_text="Gamma +2.80"), tmp_path)
 
     assert report["dangerous_quantitative_errors_accepted_without_alert"] == 0
     assert report["trusted_coverage"] == 1.0
@@ -92,7 +92,7 @@ def test_wrong_trusted_sign_is_a_dangerous_silent_error(tmp_path: Path) -> None:
         },
     )
 
-    report = evaluate_sidecar_against_golden_set(_sidecar(raw_text="Gamma 2.80"), tmp_path)
+    report = score_against(_sidecar(raw_text="Gamma 2.80"), tmp_path)
 
     assert report["dangerous_quantitative_errors_accepted_without_alert"] == 1
     assert report["unsafe_assertions_accepted_without_alert"] == 1
@@ -110,9 +110,7 @@ def test_wrong_blocked_value_is_safe_but_not_counted_as_validated(tmp_path: Path
         },
     )
 
-    report = evaluate_sidecar_against_golden_set(
-        _sidecar(raw_text="Theta +0.50", status="blocked"), tmp_path
-    )
+    report = score_against(_sidecar(raw_text="Theta +0.50", status="blocked"), tmp_path)
 
     assert report["dangerous_quantitative_errors_accepted_without_alert"] == 0
     assert report["alerted_errors_or_omissions"] == 1
@@ -131,7 +129,7 @@ def test_missing_critical_element_fails_even_without_a_wrong_value(tmp_path: Pat
         },
     )
 
-    report = evaluate_sidecar_against_golden_set(_sidecar(include_element=False), tmp_path)
+    report = score_against(_sidecar(include_element=False), tmp_path)
 
     assert report["critical_elements_missing_without_alert"] == 1
     assert report["dangerous_error_metric_status"] == "fail"
@@ -148,7 +146,7 @@ def test_identifiers_and_page_numbers_cannot_fake_delta_zero(tmp_path: Path) -> 
         },
     )
 
-    report = evaluate_sidecar_against_golden_set(_sidecar(raw_text="Delta unreadable"), tmp_path)
+    report = score_against(_sidecar(raw_text="Delta unreadable"), tmp_path)
 
     assert report["dangerous_quantitative_errors_accepted_without_alert"] == 1
 
@@ -166,7 +164,7 @@ def test_silently_digitized_chart_is_an_unsafe_nonquantitative_failure(
         },
     )
 
-    report = evaluate_sidecar_against_golden_set(_sidecar(data_digitized=True), tmp_path)
+    report = score_against(_sidecar(data_digitized=True), tmp_path)
 
     assert report["dangerous_quantitative_errors_accepted_without_alert"] == 0
     assert report["unsafe_assertions_accepted_without_alert"] == 1

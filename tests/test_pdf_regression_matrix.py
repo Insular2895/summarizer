@@ -16,20 +16,18 @@ from src.domains.evidence.evaluation.regression_rules import evaluate_regression
 from src.domains.evidence.evidence_contract import (
     BoundingBox,
     DetectedElement,
-    DocumentManifest,
     ElementType,
     PageIdentity,
     PageLayout,
     ReviewStatus,
 )
-from src.domains.evidence.evidence_service import TechnicalPdfEvidencePipeline
 from src.domains.evidence.ocr.ocr_rules import tsv_to_blocks
 from src.domains.evidence.ocr.skew_rules import estimate_skew_degrees
-from src.domains.evidence.packets.packet_service import build_evidence_packet
-from src.domains.evidence.review.fallback_service import record_codex_visual_fallback
 from src.domains.evidence.validation.deterministic_rules import run_deterministic_checks
 from src.domains.evidence.validation.review_schema_rules import validate_visual_review_response
 from src.domains.evidence.validation.status_rules import status_after_visual_review
+from src.storage.json_repository import read_json
+from tests.engine import build_packet, codex_fallback, evidence_pipeline, fingerprint
 
 
 def _page(page_number: int = 1, printed_page: int | None = 1) -> PageIdentity:
@@ -240,10 +238,10 @@ def test_g12_external_red_annotation_is_detected_in_rendered_evidence(tmp_path: 
         page.draw_rect(fitz.Rect(10, 100, 290, 150), color=(1, 0, 0), fill=(1, 0, 0))
 
     _make_pdf(pdf, [draw])
-    manifest = DocumentManifest.from_pdf(pdf)
+    manifest = fingerprint(pdf)
     element = _element(ElementType.FIGURE)
     with PdfRenderer(pdf) as renderer:
-        packet = build_evidence_packet(renderer, manifest, element, tmp_path / "evidence", dpi=120)
+        packet = build_packet(renderer, manifest, element, tmp_path / "evidence", dpi=120)
 
     assert red_annotation_ratio(packet / "full_page_original.png") >= 0.0005
     assert "external_annotations_detected" in element.alerts
@@ -268,9 +266,9 @@ def test_g14_continued_table_is_flagged_and_gets_previous_page_context(tmp_path:
             lambda page: page.insert_text((20, 30), "Table 7-2 continued"),
         ],
     )
-    manifest = DocumentManifest.from_pdf(pdf)
+    manifest = fingerprint(pdf)
     with PdfRenderer(pdf) as renderer:
-        packet = build_evidence_packet(
+        packet = build_packet(
             renderer, manifest, element, tmp_path / "evidence", dpi=120, include_context=True
         )
 
@@ -301,7 +299,7 @@ def test_g16_gemini_api_failure_creates_fallback_without_mutating_source(tmp_pat
     pdf = tmp_path / "gemini-failure.pdf"
     _make_pdf(pdf, [lambda page: page.insert_text((20, 30), "Table 1-1 Position Greeks")])
     before = pdf.read_bytes()
-    result = TechnicalPdfEvidencePipeline(
+    result = evidence_pipeline(
         reviewer=_FailingReviewer(),
         visual_review_enabled=True,
         ocr_min_native_characters=0,
@@ -339,7 +337,7 @@ def test_g18_gemini_ocr_sign_disagreement_blocks_promotion() -> None:
 def test_g19_codex_media_unavailable_requires_human_review(tmp_path: Path) -> None:
     packet = tmp_path / "packet"
     packet.mkdir()
-    review_path = record_codex_visual_fallback(
+    review_path = codex_fallback(
         packet,
         element_id="p000001-table-01",
         media_available=True,
@@ -353,7 +351,7 @@ def test_g19_codex_media_unavailable_requires_human_review(tmp_path: Path) -> No
 
 def test_regression_manifest_covers_exactly_g01_through_g19() -> None:
     report = evaluate_regression_manifest(
-        Path(__file__).parent / "golden" / "pdf_evidence" / "manifest.json"
+        read_json(Path(__file__).parent / "golden" / "pdf_evidence" / "manifest.json")
     )
 
     assert report["status"] == "pass"

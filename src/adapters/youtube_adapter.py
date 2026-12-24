@@ -8,7 +8,7 @@ from typing import Any
 from yt_dlp import YoutubeDL
 
 from src.config.paths import project_path
-from src.domains.videos.video_contract import YouTubeVideo
+from src.domains.videos import YouTubeVideo
 from src.shared.slug_rules import safe_slug
 from src.storage.files_repository import ensure_dir
 

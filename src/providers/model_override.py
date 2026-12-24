@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from src.domains.models.model_contract import ModelConfig
+from src.domains.models import ModelConfig
 
 
 def effective_model_config(model_config: ModelConfig) -> ModelConfig:

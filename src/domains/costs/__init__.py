@@ -1,6 +1,6 @@
 """Ce qu'un appel à une IA peut coûter, et qui a le droit de le lancer."""
 
-from src.domains.costs.call_meter_service import CallMeter
+from src.domains.costs.call_meter_service import CallMeter, OpenCall
 from src.domains.costs.cost_contract import (
     CallRecord,
     CallRequest,
@@ -19,6 +19,7 @@ __all__ = [
     "CallRequest",
     "CostLimits",
     "CostRefusedError",
+    "OpenCall",
     "Price",
     "TokenUsage",
     "UsageLedger",

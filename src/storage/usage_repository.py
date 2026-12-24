@@ -13,7 +13,7 @@ from dataclasses import asdict, fields
 from pathlib import Path
 from typing import Any
 
-from src.domains.costs.cost_contract import CallRecord
+from src.domains.costs import CallRecord
 
 try:
     import fcntl

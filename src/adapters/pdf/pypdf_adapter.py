@@ -6,7 +6,7 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-from src.domains.documents.complexity_rules import (
+from src.domains.documents import (
     FORMULA_RE,
     PdfComplexity,
     classify,

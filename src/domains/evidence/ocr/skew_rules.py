@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-import csv
-import io
 import math
 import statistics
 
-from src.domains.evidence.ocr.ocr_rules import as_int
+from src.domains.evidence.ocr.tsv_rules import read_words
+
+Point = tuple[float, float]
+MAX_PLAUSIBLE_DEGREES = 8
 
 
 def estimate_skew_degrees(tsv: str) -> float:
@@ -17,32 +18,24 @@ def estimate_skew_degrees(tsv: str) -> float:
     visual review; deskewing is left to the evidence renderer so no OCR value is
     silently transformed.
     """
-    lines: dict[tuple[int, int, int, int], list[tuple[float, float]]] = {}
-    reader = csv.DictReader(io.StringIO(tsv), delimiter="\t")
-    for row in reader:
-        if row.get("level") != "5" or not (row.get("text") or "").strip():
-            continue
-        key = (
-            as_int(row.get("page_num")),
-            as_int(row.get("block_num")),
-            as_int(row.get("par_num")),
-            as_int(row.get("line_num")),
-        )
-        x = as_int(row.get("left")) + as_int(row.get("width")) / 2
-        y = as_int(row.get("top")) + as_int(row.get("height")) / 2
-        lines.setdefault(key, []).append((x, y))
-
-    angles: list[float] = []
-    for points in lines.values():
-        if len(points) < 3:
-            continue
-        mean_x = statistics.fmean(point[0] for point in points)
-        mean_y = statistics.fmean(point[1] for point in points)
-        denominator = sum((x - mean_x) ** 2 for x, _ in points)
-        if denominator <= 0:
-            continue
-        slope = sum((x - mean_x) * (y - mean_y) for x, y in points) / denominator
-        angle = math.degrees(math.atan(slope))
-        if abs(angle) <= 8:
-            angles.append(angle)
+    lines: dict[tuple[int, int, int, int], list[Point]] = {}
+    for word in read_words(tsv):
+        key = (word.page, word.block, word.paragraph, word.line)
+        center = (word.left + word.width / 2, word.top + word.height / 2)
+        lines.setdefault(key, []).append(center)
+    angles = [angle for points in lines.values() if (angle := _angle(points)) is not None]
     return round(statistics.median(angles), 3) if angles else 0.0
+
+
+def _angle(points: list[Point]) -> float | None:
+    """Pente d'une ligne d'au moins trois mots, par moindres carrés."""
+    if len(points) < 3:
+        return None
+    mean_x = statistics.fmean(x for x, _ in points)
+    mean_y = statistics.fmean(y for _, y in points)
+    spread = sum((x - mean_x) ** 2 for x, _ in points)
+    if spread <= 0:
+        return None
+    slope = sum((x - mean_x) * (y - mean_y) for x, y in points) / spread
+    angle = math.degrees(math.atan(slope))
+    return angle if abs(angle) <= MAX_PLAUSIBLE_DEGREES else None

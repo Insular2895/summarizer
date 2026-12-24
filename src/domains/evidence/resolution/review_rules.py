@@ -7,29 +7,29 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from src.storage.json_repository import sha256_file
-
 APPROVE_DECISION = "approve_corrected_structure"
 
 
 KEEP_BLOCKED_DECISION = "keep_blocked"
 
 
+REQUIRED_FIELDS = {
+    "schema_version",
+    "review_id",
+    "document_sha256",
+    "element_id",
+    "reviewer",
+    "decision",
+    "evidence_files",
+    "reviewed_at",
+}
+Review = dict[str, Any]
 ALLOWED_DECISIONS = {APPROVE_DECISION, KEEP_BLOCKED_DECISION}
 
 
-def validate_review(sidecar: dict[str, Any], review: dict[str, Any], review_path: Path) -> None:
-    required = {
-        "schema_version",
-        "review_id",
-        "document_sha256",
-        "element_id",
-        "reviewer",
-        "decision",
-        "evidence_files",
-        "reviewed_at",
-    }
-    missing = sorted(required.difference(review))
+def validate_review(sidecar: dict[str, Any], review: Review) -> None:
+    """La forme et l'auteur. L'existence des preuves et du PDF se vérifie sur le disque."""
+    missing = sorted(REQUIRED_FIELDS.difference(review))
     if missing:
         raise ValueError(f"Human review is missing fields: {', '.join(missing)}")
     if review["schema_version"] != "1.0":
@@ -38,45 +38,37 @@ def validate_review(sidecar: dict[str, Any], review: dict[str, Any], review_path
         raise ValueError(
             f"decision must be one of {sorted(ALLOWED_DECISIONS)}; pending cannot be applied"
         )
-    reviewer = review["reviewer"]
-    if not isinstance(reviewer, dict) or reviewer.get("type") != "human":
-        raise ValueError("Only an explicit human review can promote critical content")
-    if not str(reviewer.get("name", "")).strip():
-        raise ValueError("reviewer.name is required")
+    _require_human(review["reviewer"])
     if not str(review["review_id"]).strip():
         raise ValueError("review_id is required")
     if review["document_sha256"] != sidecar.get("manifest", {}).get("sha256"):
         raise ValueError("Human review and sidecar refer to different PDF hashes")
     find_unique_element(sidecar, str(review["element_id"]))
-    if review["decision"] == APPROVE_DECISION:
-        structure = review.get("corrected_structure")
-        if not isinstance(structure, dict) or not structure:
-            raise ValueError("An approved review requires a non-empty corrected_structure")
-    reviewed_at = str(review["reviewed_at"])
-    try:
-        datetime.fromisoformat(reviewed_at.replace("Z", "+00:00"))
-    except ValueError as exc:
-        raise ValueError("reviewed_at must be an ISO-8601 timestamp") from exc
+    _require_correction(review)
+    _require_date(str(review["reviewed_at"]))
     evidence_files = review["evidence_files"]
     if not isinstance(evidence_files, list) or not evidence_files:
         raise ValueError("At least one evidence file is required")
-    for raw_path in evidence_files:
-        evidence_path = Path(str(raw_path)).expanduser()
-        if not evidence_path.is_absolute():
-            evidence_path = review_path.parent / evidence_path
-        if not evidence_path.is_file():
-            raise ValueError(f"Evidence file does not exist: {evidence_path}")
-    _validate_source_pdf(sidecar)
 
 
-def _validate_source_pdf(sidecar: dict[str, Any]) -> None:
-    manifest = sidecar.get("manifest", {})
-    source_file = Path(str(manifest.get("source_file", ""))).expanduser()
-    expected_sha = str(manifest.get("sha256", ""))
-    if not source_file.is_file():
-        raise ValueError(f"Source PDF is unavailable: {source_file}")
-    if sha256_file(source_file) != expected_sha:
-        raise ValueError("Source PDF hash no longer matches the sidecar manifest")
+def _require_human(reviewer: Any) -> None:
+    if not isinstance(reviewer, dict) or reviewer.get("type") != "human":
+        raise ValueError("Only an explicit human review can promote critical content")
+    if not str(reviewer.get("name", "")).strip():
+        raise ValueError("reviewer.name is required")
+
+
+def _require_correction(review: Review) -> None:
+    structure = review.get("corrected_structure")
+    if review["decision"] == APPROVE_DECISION and not (isinstance(structure, dict) and structure):
+        raise ValueError("An approved review requires a non-empty corrected_structure")
+
+
+def _require_date(value: str) -> None:
+    try:
+        datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("reviewed_at must be an ISO-8601 timestamp") from exc
 
 
 def find_unique_element(sidecar: dict[str, Any], element_id: str) -> dict[str, Any]:
@@ -90,7 +82,7 @@ def find_unique_element(sidecar: dict[str, Any], element_id: str) -> dict[str, A
     return matches[0]
 
 
-def new_review_record(review: dict[str, Any], review_path: Path) -> dict[str, Any]:
+def new_review_record(review: Review, review_path: Path, review_sha256: str) -> dict[str, Any]:
     return {
         "review_id": review["review_id"],
         "reviewer": copy.deepcopy(review["reviewer"]),
@@ -99,7 +91,7 @@ def new_review_record(review: dict[str, Any], review_path: Path) -> dict[str, An
         "notes": review.get("notes", ""),
         "evidence_files": copy.deepcopy(review["evidence_files"]),
         "review_file": str(review_path.resolve()),
-        "review_file_sha256": sha256_file(review_path),
+        "review_file_sha256": review_sha256,
     }
 
 
