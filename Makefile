@@ -18,8 +18,9 @@ test:
 	pytest -q --cov --cov-report=term
 	coverage report --include="$(CRITICAL)" --fail-under=90 --format=total
 
+# sei.json ne contient que des empreintes de fichiers, qui changent à chaque mise à jour du socle.
 secrets:
-	git ls-files -z | xargs -0 detect-secrets-hook --baseline .secrets.baseline
+	git ls-files -z -- . ':!sei.json' | xargs -0 detect-secrets-hook --baseline .secrets.baseline
 
 audit:
 	pip-audit -r requirements.txt
