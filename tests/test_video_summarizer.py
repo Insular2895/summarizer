@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from src.config import ModelConfig
-from src.summarizers.video_summarizer import VideoSummarizer
+from src.domains.models.model_contract import ModelConfig
+from src.domains.summaries.video_summary_service import VideoSummarizer
 
 
 class FakeClient:

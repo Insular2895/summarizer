@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from src.pdf_evidence.golden import evaluate_sidecar_against_golden_set
+from src.domains.evidence.evaluation.golden_rules import evaluate_sidecar_against_golden_set
 
 
 def _write_annotation(

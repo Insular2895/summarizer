@@ -1,6 +1,7 @@
-from src.extractors.youtube import YouTubeVideo
-from src.pipeline import _process_video, run_playlist
-from src.storage.manifest import VideoStatus
+from src.domains.jobs.job_contract import VideoStatus
+from src.domains.videos.playlist_service import run_playlist
+from src.domains.videos.video_contract import YouTubeVideo
+from src.domains.videos.video_service import process_video
 
 
 class FakeExtractor:
@@ -17,7 +18,7 @@ def test_process_video_failure_can_be_handled_per_video() -> None:
     video = YouTubeVideo("https://example.test/a", "A", "a", "a")
 
     try:
-        _process_video(video, extractor)  # type: ignore[arg-type]
+        process_video(video, extractor)  # type: ignore[arg-type]
     except RuntimeError as exc:
         assert "No subtitles found" in str(exc)
 
@@ -41,10 +42,12 @@ def test_playlist_passes_summary_focus_to_each_video(monkeypatch, tmp_path) -> N
         captured.update(kwargs)
         return VideoStatus(video.url, video.title, "done", kept=True)
 
-    monkeypatch.setattr("src.pipeline.YouTubeExtractor", FakePlaylistExtractor)
-    monkeypatch.setattr("src.pipeline._process_video", fake_process_video)
     monkeypatch.setattr(
-        "src.pipeline.manifest_path_for_playlist",
+        "src.domains.videos.playlist_service.YouTubeExtractor", FakePlaylistExtractor
+    )
+    monkeypatch.setattr("src.domains.videos.playlist_service.process_video", fake_process_video)
+    monkeypatch.setattr(
+        "src.domains.videos.playlist_service.manifest_path_for_playlist",
         lambda _name: tmp_path / "manifest.json",
     )
 

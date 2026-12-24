@@ -8,9 +8,9 @@ from typing import Any
 import fitz
 import pytest
 
-from src.pdf_evidence.core import sha256_file, write_json
-from src.pdf_evidence.golden import evaluate_sidecar_against_golden_set
-from src.pdf_evidence.resolution import apply_human_review
+from src.domains.evidence.evaluation.golden_rules import evaluate_sidecar_against_golden_set
+from src.domains.evidence.resolution.resolution_service import apply_human_review
+from src.storage.json_repository import sha256_file, write_json
 
 
 def _source_pdf(path: Path) -> None:

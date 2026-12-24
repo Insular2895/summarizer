@@ -10,13 +10,17 @@ from typing import Any
 
 import pytest
 
-from src.config import ModelConfig
 from src.domains.costs import CallMeter, CostLimits, CostRefusedError
-from src.llm import http_transport
-from src.llm.anthropic_client import AnthropicClient
-from src.llm.base import LLMError, LLMInvalidJsonError, LLMQuotaError
-from src.llm.gemini_client import GeminiClient
-from src.llm.openai_compatible_client import OpenAICompatibleClient
+from src.domains.models.model_contract import (
+    LLMError,
+    LLMInvalidJsonError,
+    LLMQuotaError,
+    ModelConfig,
+)
+from src.providers import http_transport
+from src.providers.anthropic_adapter import AnthropicClient
+from src.providers.gemini_adapter import GeminiClient
+from src.providers.openai_adapter import OpenAICompatibleClient
 from src.storage.usage_repository import UsageRepository
 from tests.costs.provider import ANTHROPIC, OPENAI, ScriptedProvider
 

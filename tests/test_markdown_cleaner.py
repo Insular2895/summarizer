@@ -1,4 +1,4 @@
-from src.converters.markdown_cleaner import clean_markdown
+from src.domains.documents.markdown_rules import clean_markdown
 
 
 def test_markdown_cleaner_keeps_structure_and_removes_noise() -> None:

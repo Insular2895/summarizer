@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from src.llm.gemini_client import GeminiQuotaError
-from src.pipeline import _write_pdf_summary_unavailable
+from src.domains.documents.document_service import write_summary_unavailable
+from src.providers.gemini_adapter import GeminiQuotaError
 
 
 def test_optional_gemini_summary_failure_preserves_local_artifacts(tmp_path: Path) -> None:
@@ -15,7 +15,7 @@ def test_optional_gemini_summary_failure_preserves_local_artifacts(tmp_path: Pat
     pdf.write_bytes(b"immutable-source")
     transcription.write_text("# Local transcription\n", encoding="utf-8")
 
-    _write_pdf_summary_unavailable(
+    write_summary_unavailable(
         summary,
         error,
         file_path=pdf,

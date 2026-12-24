@@ -7,32 +7,29 @@ from pathlib import Path
 import fitz
 import pytest
 
-from src.pdf_evidence.core import (
+from src.adapters.pdf.page_renderer_adapter import PdfRenderer, red_annotation_ratio
+from src.domains.evidence.detection.detection_rules import detect_elements
+from src.domains.evidence.detection.linking_rules import link_cross_page_context
+from src.domains.evidence.detection.page_number_rules import page_identity
+from src.domains.evidence.detection.table_rules import parse_table_candidate, table_cell
+from src.domains.evidence.evaluation.regression_rules import evaluate_regression_manifest
+from src.domains.evidence.evidence_contract import (
     BoundingBox,
     DetectedElement,
     DocumentManifest,
     ElementType,
     PageIdentity,
+    PageLayout,
     ReviewStatus,
 )
-from src.pdf_evidence.detect import (
-    _cell,
-    detect_elements,
-    link_cross_page_context,
-    page_identity,
-    parse_table_candidate,
-)
-from src.pdf_evidence.evidence import _red_annotation_ratio, build_evidence_packet
-from src.pdf_evidence.fallback import record_codex_visual_fallback
-from src.pdf_evidence.ocr import _estimate_skew_degrees, _tsv_to_blocks
-from src.pdf_evidence.pipeline import TechnicalPdfEvidencePipeline
-from src.pdf_evidence.regression import evaluate_regression_manifest
-from src.pdf_evidence.render import PageLayout, PdfRenderer
-from src.pdf_evidence.validation import (
-    run_deterministic_checks,
-    status_after_visual_review,
-    validate_visual_review_response,
-)
+from src.domains.evidence.evidence_service import TechnicalPdfEvidencePipeline
+from src.domains.evidence.ocr.ocr_rules import tsv_to_blocks
+from src.domains.evidence.ocr.skew_rules import estimate_skew_degrees
+from src.domains.evidence.packets.packet_service import build_evidence_packet
+from src.domains.evidence.review.fallback_service import record_codex_visual_fallback
+from src.domains.evidence.validation.deterministic_rules import run_deterministic_checks
+from src.domains.evidence.validation.review_schema_rules import validate_visual_review_response
+from src.domains.evidence.validation.status_rules import status_after_visual_review
 
 
 def _page(page_number: int = 1, printed_page: int | None = 1) -> PageIdentity:
@@ -130,7 +127,7 @@ def test_g01_native_text_clean_table_is_structured() -> None:
 
 
 def test_g02_scan_clean_tsv_preserves_words_and_confidence() -> None:
-    blocks, confidences = _tsv_to_blocks(
+    blocks, confidences = tsv_to_blocks(
         _tsv([("Theta", 10, 20), ("-0.50", 100, 20), ("Vega", 180, 20)]),
         page_width=300,
         page_height=300,
@@ -143,7 +140,7 @@ def test_g02_scan_clean_tsv_preserves_words_and_confidence() -> None:
 
 
 def test_g03_scan_skewed_is_detected_and_cannot_be_auto_verified() -> None:
-    skew = _estimate_skew_degrees(_tsv([("one", 10, 20), ("two", 100, 24), ("three", 190, 28)]))
+    skew = estimate_skew_degrees(_tsv([("one", 10, 20), ("two", 100, 24), ("three", 190, 28)]))
     element = _element()
     element.alerts.append("scan_skew_detected")
 
@@ -189,8 +186,8 @@ def test_g06_multi_level_headers_keep_consistent_columns() -> None:
 
 
 def test_g07_signed_decimals_are_not_normalized_without_sign() -> None:
-    negative = _cell("-.0060")
-    positive = _cell("+.0060")
+    negative = table_cell("-.0060")
+    positive = table_cell("+.0060")
 
     assert negative["raw_ocr"] == "-.0060"
     assert negative["sign"] == "-"
@@ -200,7 +197,7 @@ def test_g07_signed_decimals_are_not_normalized_without_sign() -> None:
 
 
 def test_g08_fractions_preserve_raw_form_and_numeric_value() -> None:
-    fraction = _cell("-3/4")
+    fraction = table_cell("-3/4")
 
     assert fraction["raw_ocr"] == "-3/4"
     assert fraction["normalized_text"] == "-3/4"
@@ -248,7 +245,7 @@ def test_g12_external_red_annotation_is_detected_in_rendered_evidence(tmp_path: 
     with PdfRenderer(pdf) as renderer:
         packet = build_evidence_packet(renderer, manifest, element, tmp_path / "evidence", dpi=120)
 
-    assert _red_annotation_ratio(packet / "full_page_original.png") >= 0.0005
+    assert red_annotation_ratio(packet / "full_page_original.png") >= 0.0005
     assert "external_annotations_detected" in element.alerts
 
 

@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
-from src.llm.base import LLMError
+from src.domains.models.model_contract import LLMError
 
 
 class CostRefusedError(LLMError):

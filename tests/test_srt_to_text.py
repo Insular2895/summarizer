@@ -1,6 +1,7 @@
 from pathlib import Path
 
-from src.converters.srt_to_text import convert_srt_to_text, subtitle_to_text
+from src.domains.videos.subtitle_rules import subtitle_to_text
+from src.storage.transcript_repository import convert_srt_to_text
 
 
 def test_convert_srt_to_text(tmp_path: Path) -> None:

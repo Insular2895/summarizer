@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from src.summarizers.pdf_summarizer import PdfSummarizer
+from src.domains.summaries.pdf_summary_service import PdfSummarizer
 
 
 class FakeGeminiClient:

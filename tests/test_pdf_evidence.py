@@ -7,27 +7,27 @@ from pathlib import Path
 import fitz
 import pytest
 
-from src.config import ModelConfig
-from src.llm.gemini_client import GeminiInvalidJsonError, GeminiQuotaError
-from src.pdf_evidence.core import (
+from src.domains.evidence.detection.detection_rules import detect_elements
+from src.domains.evidence.detection.page_number_rules import page_identity
+from src.domains.evidence.detection.table_rules import parse_table_candidate, table_cell
+from src.domains.evidence.evidence_contract import (
     BoundingBox,
     DetectedElement,
     ElementType,
     PageIdentity,
+    PageLayout,
     ReviewStatus,
-    sha256_file,
 )
-from src.pdf_evidence.detect import _cell, detect_elements, page_identity, parse_table_candidate
-from src.pdf_evidence.gemini_review import GeminiVisualReviewer
-from src.pdf_evidence.inspect import inspect_pdf_element
-from src.pdf_evidence.pipeline import TechnicalPdfEvidencePipeline
-from src.pdf_evidence.render import PageLayout
-from src.pdf_evidence.validation import (
-    check_arithmetic_expressions,
-    run_deterministic_checks,
-    status_after_visual_review,
-    validate_visual_review_response,
-)
+from src.domains.evidence.evidence_service import TechnicalPdfEvidencePipeline
+from src.domains.evidence.packets.inspection_service import inspect_pdf_element
+from src.domains.evidence.review.visual_review_service import VisualReviewer
+from src.domains.evidence.validation.arithmetic_rules import check_arithmetic_expressions
+from src.domains.evidence.validation.deterministic_rules import run_deterministic_checks
+from src.domains.evidence.validation.review_schema_rules import validate_visual_review_response
+from src.domains.evidence.validation.status_rules import status_after_visual_review
+from src.domains.models.model_contract import ModelConfig
+from src.providers.gemini_adapter import GeminiInvalidJsonError, GeminiQuotaError
+from src.storage.json_repository import sha256_file
 
 
 def _page() -> PageIdentity:
@@ -41,7 +41,7 @@ def _element(element_type: ElementType = ElementType.TABLE) -> DetectedElement:
         page=_page(),
         bbox=BoundingBox(10, 10, 200, 180),
         raw_text="Table 1-1\nTheta  -.0060\nVega  .100",
-        extraction_candidate={"columns": 2, "rows": [[{"raw_ocr": "Theta"}, _cell("-.0060")]]},
+        extraction_candidate={"columns": 2, "rows": [[{"raw_ocr": "Theta"}, table_cell("-.0060")]]},
     )
 
 
@@ -95,9 +95,9 @@ def _make_scanned_pdf(path: Path, temporary: Path) -> None:
 
 
 def test_numeric_cells_preserve_sign_decimal_digits_and_fraction() -> None:
-    negative = _cell("-.0060")
-    positive = _cell(".0060")
-    fraction = _cell("-3/4")
+    negative = table_cell("-.0060")
+    positive = table_cell(".0060")
+    fraction = table_cell("-3/4")
 
     assert negative["raw_ocr"] == "-.0060"
     assert negative["numeric_value"] == -0.006
@@ -292,7 +292,7 @@ def test_deterministic_arithmetic_and_column_checks_block() -> None:
     element = _element()
     element.extraction_candidate = {
         "columns": 2,
-        "rows": [[_cell("20"), _cell(".13")], [_cell("30")]],
+        "rows": [[table_cell("20"), table_cell(".13")], [table_cell("30")]],
     }
     run_deterministic_checks(element)
     assert element.status == ReviewStatus.BLOCKED
@@ -503,7 +503,7 @@ def test_gemini_reviewer_attempts_one_structured_repair(tmp_path: Path) -> None:
     prompt = tmp_path / "prompt.md"
     prompt.write_text("Return JSON.", encoding="utf-8")
     client = _RepairingClient(_review(element))
-    reviewer = GeminiVisualReviewer(
+    reviewer = VisualReviewer(
         client,  # type: ignore[arg-type]
         ModelConfig("test", "test", 1000, 1000, 0.0),
         prompt,
@@ -528,7 +528,7 @@ def test_gemini_reviewer_repairs_invalid_json_once(tmp_path: Path) -> None:
     prompt = tmp_path / "prompt.md"
     prompt.write_text("Return JSON.", encoding="utf-8")
     client = _RepairingClient(_review(element), invalid_json=True)
-    reviewer = GeminiVisualReviewer(
+    reviewer = VisualReviewer(
         client,  # type: ignore[arg-type]
         ModelConfig("test", "test", 1000, 1000, 0.0),
         prompt,

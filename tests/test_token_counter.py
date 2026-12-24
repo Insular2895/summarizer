@@ -1,4 +1,4 @@
-from src.converters.token_counter import count_tokens, split_markdown_by_tokens
+from src.domains.models.token_rules import count_tokens, split_markdown_by_tokens
 
 
 def test_count_tokens_returns_positive_value() -> None:

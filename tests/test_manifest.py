@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from src.storage.manifest import JobManifest, VideoStatus
+from src.domains.jobs.job_contract import JobManifest, VideoStatus
 
 
 def test_manifest_marks_success_and_failure(tmp_path: Path) -> None:

@@ -1,7 +1,7 @@
 import subprocess
 from pathlib import Path
 
-from src.extractors import pdf_mineru
+from src.adapters.pdf import mineru_adapter as pdf_mineru
 
 
 def test_mineru_uses_pipeline_ocr_and_max_pages(tmp_path: Path, monkeypatch) -> None:
