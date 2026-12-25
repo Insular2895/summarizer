@@ -1,0 +1,25 @@
+{
+  "id": "K-0001",
+  "kind": "risk",
+  "title": "La comparaison avant et après reste faite avec une IA simulée",
+  "description": "",
+  "status": "open",
+  "priority": "medium",
+  "source": "docs/CONFORMITE.md",
+  "created": "2026-12-24",
+  "updated": "2026-12-24",
+  "criteria": [],
+  "depends_on": [],
+  "conflicts_with": [],
+  "distinct_from": [],
+  "authorizations": [],
+  "evidence": [],
+  "history": [
+    {
+      "date": "2026-12-24",
+      "by": "claude",
+      "change": "créé",
+      "digest": "877d-4365-5d52"
+    }
+  ]
+}

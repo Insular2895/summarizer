@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "name": "Summariz",
+  "vision": "Résumer un document ou une vidéo en gardant la preuve de chaque information.",
+  "goals": [
+    "Aucun chiffre sans sa source",
+    "Une dépense réservée avant l'appel",
+    "Les fichiers personnels restent sur l'ordinateur"
+  ],
+  "deciders": [
+    "Lucas"
+  ]
+}

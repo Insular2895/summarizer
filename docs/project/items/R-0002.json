@@ -1,0 +1,27 @@
+{
+  "id": "R-0002",
+  "kind": "requirement",
+  "title": "Essai sur un vrai PDF et une vraie vidéo",
+  "description": "Demande le prix et le budget dans config/settings.yaml, sur le Mac de Lucas.",
+  "status": "proposed",
+  "priority": "high",
+  "source": "Mission SEI V2, 24 décembre 2026, 19 h 38",
+  "created": "2026-12-24",
+  "updated": "2026-12-24",
+  "criteria": [
+    "coût réel comparé au coût prévu"
+  ],
+  "depends_on": [],
+  "conflicts_with": [],
+  "distinct_from": [],
+  "authorizations": [],
+  "evidence": [],
+  "history": [
+    {
+      "date": "2026-12-24",
+      "by": "claude",
+      "change": "créé",
+      "digest": "e2f8-0b39-0f56"
+    }
+  ]
+}
