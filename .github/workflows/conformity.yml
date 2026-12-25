@@ -48,7 +48,7 @@ jobs:
         run: test ! -f Makefile || test -f .github/workflows/ci.yml || make ci
       # Sur les versions figées du projet. Sans fichier figé, le scanner devinerait des versions que personne n'installe.
       - name: Failles connues dans les dépendances
-        uses: google/osv-scanner-action/osv-scanner-action@v2.3.8
+        uses: google/osv-scanner-action/osv-scanner-action@v2.8.0
         with:
           scan-args: |-
             --recursive
