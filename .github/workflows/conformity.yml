@@ -25,13 +25,16 @@ jobs:
       - name: Accès au socle privé
         id: access
         run: |
+          # La version vit dans sei.json : GitHub interdit à une mise à jour automatique de modifier un workflow.
+          version=$(python3 -c 'import json, re; v = json.load(open("sei.json"))["socle"]; assert re.fullmatch(r"\d+\.\d+\.\d+", v), "version invalide dans sei.json"; print(v)')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           if [ -n "$SOURCE_TOKEN" ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"
           else echo "::warning::SOCLE_READ_TOKEN absent : les règles du socle n'ont PAS été contrôlées ici"; fi
       - if: steps.access.outputs.ready == 'yes'
         uses: actions/checkout@v4
         with:
           repository: Insular2895/software-engineering-intelligence
-          ref: v1.4.0
+          ref: v${{ steps.access.outputs.version }}
           token: ${{ secrets.SOCLE_READ_TOKEN }}
           path: .socle-source
           persist-credentials: false

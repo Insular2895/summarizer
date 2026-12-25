@@ -1,6 +1,6 @@
 {
   "name": "summarizer",
-  "socle": "1.4.0",
+  "socle": "1.5.1",
   "stack": "python-service",
   "database": "none",
   "defaultLanguage": "fr",
@@ -8,7 +8,7 @@
   "ignore": [],
   "shared": {
     ".github/dependabot.yml": "ae6d19d0092bd691a2737f6d68b04529e3166d88d828a795727bfeaaf1fa50e8",
-    ".github/workflows/conformity.yml": "10df8b55c732eac6f4312da03fa46ebbe88114472060d36df9d94ca239129969",
+    ".github/workflows/conformity.yml": "dc1436f0dafef3683f0cf5a833a22bcd4fd939c5858db67fcd2bb4bb283dc332",
     ".github/workflows/socle-update.yml": "67de2efdc346a19a4195f2299ef97fee2d61eeae8387be3e2e7e58a3cbc4b315"
   },
   "distribution": "external",
