@@ -46,7 +46,7 @@ Existe sur la branche codex/transcript-localhost-saas-20261108, jamais fusionné
 
 ### Q-0001 · Transcript : garder dans ce dépôt, ou lui en créer un ?
 
-Ouvert · priorité medium · source : Audit du 24 décembre 2026
+Fermé · priorité medium · source : Audit du 24 décembre 2026
 
 Recommandation : ici tant qu'il partage le moteur vidéo. 32 de ses tests passent encore. Une fusion directe donnerait 16 conflits.
 
