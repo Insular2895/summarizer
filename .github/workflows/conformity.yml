@@ -15,7 +15,7 @@ jobs:
     env:
       SOURCE_TOKEN: ${{ secrets.SOCLE_READ_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -31,7 +31,7 @@ jobs:
           if [ -n "$SOURCE_TOKEN" ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"
           else echo "::warning::SOCLE_READ_TOKEN absent : les règles du socle n'ont PAS été contrôlées ici"; fi
       - if: steps.access.outputs.ready == 'yes'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Insular2895/software-engineering-intelligence
           ref: v${{ steps.access.outputs.version }}
