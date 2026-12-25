@@ -27,7 +27,7 @@ jobs:
           python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: requirements*.txt
-      - run: sudo apt-get update && sudo apt-get install --yes tesseract-ocr
+      - run: sudo apt-get update && sudo apt-get install --yes tesseract-ocr ffmpeg
       - run: pip install -r requirements-dev.txt
       - run: make ci
       - run: make audit

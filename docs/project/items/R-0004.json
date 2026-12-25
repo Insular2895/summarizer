@@ -1,0 +1,76 @@
+{
+  "id": "R-0004",
+  "kind": "requirement",
+  "title": "Lire de vrais fichiers, sans simulation",
+  "description": "PDF écrit, scanné, protégé, abîmé, vide ; vidéo sous-titrée ; IA en panne puis reprise.",
+  "status": "in_progress",
+  "priority": "medium",
+  "source": "Mission de clôture de Lucas dans Claude Code, 25 décembre 2026, partie 9",
+  "created": "2026-12-25",
+  "updated": "2026-12-25",
+  "criteria": [
+    "tests/test_real_files.py passe",
+    "un fichier inutilisable est nommé, sans dépense"
+  ],
+  "depends_on": [],
+  "conflicts_with": [],
+  "distinct_from": [],
+  "authorizations": [
+    {
+      "scope": "develop",
+      "by": "Lucas",
+      "date": "2026-12-25",
+      "source": "Mission de clôture de Lucas dans Claude Code, 25 décembre 2026",
+      "limit": "branches et PR ; ni fusion, ni dépense",
+      "terms": "c707-4f46-cb3b",
+      "conditions": []
+    }
+  ],
+  "evidence": [
+    {
+      "type": "real",
+      "text": "8 essais avec de vrais fichiers créés pour cela ; la réponse de l'IA est préparée",
+      "link": "tests/test_real_files.py",
+      "date": "2026-12-25"
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-12-25",
+      "by": "claude",
+      "change": "créé",
+      "digest": "8c90-0dab-2a3e"
+    },
+    {
+      "date": "2026-12-25",
+      "by": "Lucas",
+      "change": "validé",
+      "digest": "af5d-7233-f0ba"
+    },
+    {
+      "date": "2026-12-25",
+      "by": "Lucas",
+      "change": "autorisation : develop",
+      "digest": "bd2b-a6ab-d57d"
+    },
+    {
+      "date": "2026-12-25",
+      "by": "claude",
+      "change": "→ in_progress",
+      "digest": "1996-2d9d-6929"
+    },
+    {
+      "date": "2026-12-25",
+      "by": "claude",
+      "change": "preuve : real",
+      "digest": "6a1c-5630-da39"
+    }
+  ],
+  "approval": {
+    "by": "Lucas",
+    "date": "2026-12-25",
+    "source": "Mission de clôture de Lucas dans Claude Code, 25 décembre 2026",
+    "terms": "c707-4f46-cb3b",
+    "conditions": []
+  }
+}
