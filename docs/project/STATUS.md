@@ -8,19 +8,15 @@ Résumer un document ou une vidéo en gardant la preuve de chaque information.
 - Une dépense réservée avant l'appel
 - Les fichiers personnels restent sur l'ordinateur
 
-## À faire maintenant
-
-- **R-0004** Lire de vrais fichiers, sans simulation · en cours · autorisé : développer
-
 ## Questions pour Lucas
 
 - **Q-0002** Usage local, en ligne, ou les deux ? · ouvert
 - **Q-0003** Budget d'évaluation avec une vraie IA ? · ouvert
-- **Q-0004** Garder les lignes courtes répétées quand ce sont des chiffres ? · ouvert
 
 ## En relecture ou vérifié
 
 - **R-0001** Suivi commun dans Summariz · en relecture · autorisé : développer
+- **R-0004** Lire de vrais fichiers, sans simulation · en relecture · autorisé : développer
 
 ## Propositions, pas encore validées
 

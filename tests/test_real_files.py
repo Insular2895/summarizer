@@ -17,8 +17,10 @@ from typing import Any
 
 import pymupdf
 import pytest
+from pypdf import PageObject, PdfWriter
 
 from src import composition
+from src.adapters.pdf.pypdf_adapter import write_pdf_text_as_markdown
 from src.domains.documents import DocumentRequest
 from src.domains.evidence import OcrRequest
 
@@ -28,17 +30,17 @@ LIGHT = "Le phare fictif de Pointe-Claire mesure 47 mètres et a coûté 312 000
 ANSWER = "# Résumé préparé\n\n- Le phare mesure 47 mètres."
 
 
-def _written(path: Path) -> Path:
+def _written(path: Path, texts: tuple[str, ...] = (TIDE, LIGHT)) -> Path:
     book = pymupdf.open()
-    for text in (TIDE, LIGHT):
+    for text in texts:
         page = book.new_page()
         page.insert_textbox((60, 60, 535, 780), f"{text}\n\n" * 2, fontsize=13)
     book.save(path)
     return path
 
 
-def _scanned(path: Path) -> Path:
-    book, scan = pymupdf.open(_written(path.with_name("source.pdf"))), pymupdf.open()
+def _scanned(path: Path, texts: tuple[str, ...] = (TIDE, LIGHT)) -> Path:
+    book, scan = pymupdf.open(_written(path.with_name("source.pdf"), texts)), pymupdf.open()
     for page in book:
         image = page.get_pixmap(dpi=200).tobytes("png")
         target = scan.new_page()
@@ -108,6 +110,66 @@ def test_scanned_page_is_really_read(tmp_path: Path) -> None:
     assert "47" in text and "1884" in text and page.text_source == "tesseract_ocr"
 
 
+STATEMENTS = tuple(
+    f"Relevé fictif {name}, trimestre {number}\nLoyer\n1 200\n1 200\nPart payée\n3 / 4"
+    for number, name in enumerate(("Anse", "Baie", "Cap", "Dune"), 1)
+)
+
+
+def _by_page(summary: Path, name: str) -> list[str]:
+    text = summary.with_name(f"{name}.transcription.md").read_text(encoding="utf-8")
+    return text.split("# Page ")[1:]
+
+
+def _holds_every_figure(pages: list[str]) -> bool:
+    compact = [page.replace(" ", "") for page in pages]
+    return len(pages) == 4 and all(
+        page.startswith(str(number)) and page.count("1200") >= 4 and page.count("3/4") >= 2
+        for number, page in enumerate(compact, 1)
+    )
+
+
+def test_the_same_amounts_stay_on_each_of_four_statements(tmp_path: Path, assistant: Any) -> None:
+    """« 1 200 » deux fois de suite, sur quatre pages : rien ne disparaît."""
+    pdf = _written(tmp_path / "releves.pdf", STATEMENTS)
+    summary = _summarize(pdf, tmp_path, engine="text")
+    assert _holds_every_figure(_by_page(summary, "releves"))
+    sent = json.dumps(assistant.seen, ensure_ascii=False).replace(" ", "")
+    assert sent.count("1200") >= 16
+
+
+OCR_READY = all(map(shutil.which, ("tesseract", "ocrmypdf")))
+
+
+@pytest.mark.skipif(not OCR_READY, reason="OCRmyPDF ou Tesseract absent")
+def test_a_scan_of_four_pages_keeps_its_figures(tmp_path: Path, assistant: Any) -> None:
+    pdf = _scanned(tmp_path / "scan.pdf", STATEMENTS)
+    summary = _summarize(pdf, tmp_path, engine="ocrmypdf", ocr_language="eng")
+    assert _holds_every_figure(_by_page(summary, "scan"))
+
+
+def test_a_silent_page_is_announced(tmp_path: Path, assistant: Any) -> None:
+    summary = _summarize(_written(tmp_path / "trou.pdf", (TIDE, "", LIGHT)), tmp_path)
+    pages = _by_page(summary, "trou")
+    assert len(pages) == 3 and "Aucun texte lisible" in pages[1] and "47 mètres" in pages[2]
+
+
+def test_a_damaged_page_does_not_take_the_others(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    whole = PageObject.extract_text
+
+    def fails_on_the_first(page: PageObject) -> str:
+        if page.page_number == 0:
+            raise ValueError("page abîmée")
+        return whole(page)
+
+    monkeypatch.setattr(PageObject, "extract_text", fails_on_the_first)
+    output = write_pdf_text_as_markdown(_written(tmp_path / "livre.pdf"), tmp_path / "livre.md")
+    text = output.read_text(encoding="utf-8")
+    assert "# Page 1\n\n[Aucun texte lisible" in text and "47 mètres" in text
+
+
 def test_assistant_down_keeps_the_local_work_then_a_new_run_finishes(
     tmp_path: Path, assistant: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -128,6 +190,9 @@ def _damaged(kind: str, folder: Path) -> Path:
     if kind == "protege":
         aes = pymupdf.PDF_ENCRYPT_AES_256
         pymupdf.open(whole).save(path, encryption=aes, user_pw="a", owner_pw="b")
+    elif kind == "sans_page":
+        with path.open("wb") as target:
+            PdfWriter().write(target)
     else:
         content = whole.read_bytes()
         path.write_bytes({"coupe": content[: len(content) // 2], "vide": b"", "faux": b"non"}[kind])
@@ -141,6 +206,7 @@ def _damaged(kind: str, folder: Path) -> Path:
         ("coupe", "incomplet"),
         ("vide", "incomplet"),
         ("faux", "n'est pas un PDF"),
+        ("sans_page", "aucune page"),
     ],
 )
 def test_unusable_file_is_named_and_costs_nothing(

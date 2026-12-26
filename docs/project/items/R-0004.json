@@ -3,11 +3,11 @@
   "kind": "requirement",
   "title": "Lire de vrais fichiers, sans simulation",
   "description": "PDF écrit, scanné, protégé, abîmé, vide ; vidéo sous-titrée ; IA en panne puis reprise.",
-  "status": "in_progress",
+  "status": "review",
   "priority": "medium",
   "source": "Mission de clôture de Lucas dans Claude Code, 25 décembre 2026, partie 9",
   "created": "2026-12-25",
-  "updated": "2026-12-25",
+  "updated": "2026-12-26",
   "criteria": [
     "tests/test_real_files.py passe",
     "un fichier inutilisable est nommé, sans dépense"
@@ -32,6 +32,12 @@
       "text": "8 essais avec de vrais fichiers créés pour cela ; la réponse de l'IA est préparée",
       "link": "tests/test_real_files.py",
       "date": "2026-12-25"
+    },
+    {
+      "type": "real",
+      "text": "Vrais PDF : quatre relevés écrits puis scannés (OCRmyPDF et Tesseract), page muette, PDF sans page, IA en panne puis reprise. Réponse de l'IA préparée.",
+      "link": "tests/test_real_files.py",
+      "date": "2026-12-26"
     }
   ],
   "history": [
@@ -64,6 +70,18 @@
       "by": "claude",
       "change": "preuve : real",
       "digest": "6a1c-5630-da39"
+    },
+    {
+      "date": "2026-12-26",
+      "by": "claude",
+      "change": "preuve : real",
+      "digest": "b9d4-df1d-1e2c"
+    },
+    {
+      "date": "2026-12-26",
+      "by": "claude",
+      "change": "→ review",
+      "digest": "c586-1b99-c6f6"
     }
   ],
   "approval": {

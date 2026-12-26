@@ -5,7 +5,7 @@
 ```txt
 URL YouTube
   -> yt-dlp télécharge SRT/VTT dans cache/transcripts/<slug>/
-  -> conversion SRT/VTT vers TXT
+  -> conversion SRT/VTT vers TXT, et vers <slug>.horodatage.md : l'heure devant chaque ligne
   -> Gemini résume avec prompts/video_summary.md
   -> output/videos/<video_slug>.md
   -> export optionnel output/graphipy_ready/<video_slug>.md
@@ -21,7 +21,7 @@ PDF dans input/pdf/
   -> choix intelligent du moteur PDF
   -> OCRmyPDF, MinerU, Marker ou fallback texte pypdf convertit en Markdown
   -> cache/pdf_md/<book_slug>/
-  -> nettoyage Markdown
+  -> nettoyage Markdown : dans le doute, la ligne reste (voir ci-dessous)
   -> manifeste SHA-256 et analyse page par page
   -> rendu local + OCR Tesseract si le texte natif est insuffisant
   -> détection tableaux / formules / figures / graphiques / payoff diagrams
@@ -38,6 +38,23 @@ PDF dans input/pdf/
 Gemini n'est pas la source de vérité du pipeline technique. Il compare les médias à une
 extraction candidate. Une divergence déterministe bloquante ne peut pas être levée par le
 modèle visuel. Voir [PDF_EVIDENCE.md](PDF_EVIDENCE.md).
+
+## Nettoyage : ne perdre aucune information
+
+Règle validée le 26 décembre 2026 (Q-0004). Se répéter ne suffit pas pour être un en-tête : un loyer revient aussi chaque mois.
+
+| Ligne | Ce qui se passe |
+| --- | --- |
+| Contient un chiffre | gardée, à sa page et dans l'ordre, même répétée |
+| Identique à la précédente | gardée |
+| Titre sans chiffre, au même bord de plus de la moitié des pages, trois au moins | gardé une fois, retiré ensuite |
+| « 3 / 12 » ou « Page 3 » au bord de la page 3, comme sur la plupart des pages | retirée : le repère `# Page 3` dit déjà la même chose |
+| Même forme ailleurs, ou d'un autre numéro | gardée : c'est une fraction ou une référence |
+| Texte sans repère de page (MinerU, Marker) | rien n'est retiré, sauf les lignes vides en trop |
+
+Une page sans texte lisible est annoncée à sa place. Un PDF sans page est refusé avant toute dépense. Responsable : `src/domains/documents/markdown_rules.py`.
+
+Dans les sous-titres, une ligne portée par le défilement n'est écrite qu'une fois ; un nombre redit dans un autre passage reste. Responsable : `src/domains/videos/subtitle_rules.py`.
 
 ## Chunking
 

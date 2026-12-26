@@ -1,12 +1,72 @@
+"""Règle validée le 26 décembre : ne perdre aucune information. Dans le doute, elle reste."""
+
+import pytest
+
 from src.domains.documents.markdown_rules import clean_markdown
 
 
-def test_markdown_cleaner_keeps_structure_and_removes_noise() -> None:
+def pages(*bodies: str) -> str:
+    return "\n\n".join(f"# Page {number}\n\n{body}" for number, body in enumerate(bodies, 1))
+
+
+def on_page(cleaned: str, number: int) -> list[str]:
+    after = cleaned.split(f"# Page {number}\n", 1)[1]
+    return [line for line in after.split("\n# Page ")[0].splitlines() if line]
+
+
+def test_without_page_marks_only_blank_lines_go() -> None:
     markdown = "Book title\n# Chapitre\n\nPage 1\n\nTexte\nTexte\n\n\n\n## Suite\n- item"
+    assert clean_markdown(markdown) == markdown.replace("\n\n\n\n", "\n\n") + "\n"
 
-    cleaned = clean_markdown(markdown)
 
-    assert "# Chapitre" in cleaned
-    assert "## Suite" in cleaned
-    assert "Page 1" not in cleaned
-    assert cleaned.count("Texte") == 1
+def test_an_amount_on_four_statements_stays_on_each_page() -> None:
+    """Avant : « 1 200 » vu quatre fois disparaissait partout."""
+    cleaned = clean_markdown(pages(*(f"Relevé {q}\n1 200\nPayé en {q}" for q in "ABCD")))
+    assert cleaned.count("1 200") == 4
+    assert [on_page(cleaned, n) for n in (1, 4)] == [
+        ["Relevé A", "1 200", "Payé en A"],
+        ["Relevé D", "1 200", "Payé en D"],
+    ]
+
+
+@pytest.mark.parametrize("edge", ["1 200", "Loyer : 1 200 €", "2024"])
+def test_a_figure_at_the_edge_of_every_page_stays(edge: str) -> None:
+    cleaned = clean_markdown(pages(*(f"{edge}\nTexte {q}\n{edge}" for q in "ABCD")))
+    assert cleaned.count(edge) == 8
+
+
+def test_identical_lines_in_a_row_stay() -> None:
+    assert clean_markdown("Loyer\n1 200\n1 200\nNéant\nNéant\n").splitlines() == [
+        "Loyer",
+        "1 200",
+        "1 200",
+        "Néant",
+        "Néant",
+    ]
+
+
+def test_a_repeated_answer_inside_pages_is_not_a_header() -> None:
+    cleaned = clean_markdown(pages(*(f"Question {q}\nNon communiqué\nFin {q}" for q in "ABCD")))
+    assert cleaned.count("Non communiqué") == 4
+
+
+def test_a_running_title_is_kept_once() -> None:
+    cleaned = clean_markdown(pages(*(f"Les phares\nTexte {q}" for q in "ABCD")))
+    assert cleaned.count("Les phares") == 1
+    assert on_page(cleaned, 1)[0] == "Les phares"
+    assert all(on_page(cleaned, n) == [f"Texte {q}"] for n, q in ((2, "B"), (4, "D")))
+
+
+def test_a_page_that_holds_nothing_else_keeps_its_line() -> None:
+    cleaned = clean_markdown(pages("Néant\nTexte", "Néant", "Néant\nSuite", "Néant\nFin"))
+    assert on_page(cleaned, 2) == ["Néant"]
+
+
+def test_the_number_of_the_page_goes_and_a_fraction_stays() -> None:
+    numbered = pages(*(f"Texte {q}\n3 / 4\nSuite {q}\n{n} / 4" for n, q in enumerate("ABCD", 1)))
+    cleaned = clean_markdown(numbered)
+    assert cleaned.count("3 / 4") == 4 and "1 / 4" not in cleaned and "4 / 4" not in cleaned
+    assert "1 / 2" in clean_markdown(pages("Taux\n1 / 2", "Texte", "Suite", "Fin"))
+    # Le numéro imprimé qui diffère de la page du PDF est une référence, pas un double.
+    shifted = clean_markdown(pages(*(f"Texte\nPage {n + 10}" for n in range(1, 5))))
+    assert shifted.count("Page 1") == 4 + 4 - 3

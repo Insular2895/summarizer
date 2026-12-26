@@ -44,7 +44,7 @@ Existe sur la branche codex/transcript-localhost-saas-20261108, jamais fusionné
 
 ### R-0004 · Lire de vrais fichiers, sans simulation
 
-En cours · priorité medium · source : Mission de clôture de Lucas dans Claude Code, 25 décembre 2026, partie 9
+En relecture · priorité medium · source : Mission de clôture de Lucas dans Claude Code, 25 décembre 2026, partie 9
 
 PDF écrit, scanné, protégé, abîmé, vide ; vidéo sous-titrée ; IA en panne puis reprise.
 
@@ -56,6 +56,7 @@ PDF écrit, scanné, protégé, abîmé, vide ; vidéo sous-titrée ; IA en pann
 **Preuves**
 
 - real · 8 essais avec de vrais fichiers créés pour cela ; la réponse de l'IA est préparée · tests/test_real_files.py
+- real · Vrais PDF : quatre relevés écrits puis scannés (OCRmyPDF et Tesseract), page muette, PDF sans page, IA en panne puis reprise. Réponse de l'IA préparée. · tests/test_real_files.py
 
 **Autorisations**
 
@@ -83,9 +84,13 @@ Ouvert · priorité medium · source : docs/ROADMAP.md
 
 ### Q-0004 · Garder les lignes courtes répétées quand ce sont des chiffres ?
 
-Ouvert · priorité medium · source : tests/test_real_files.py, 25 décembre 2026
+Fermé · priorité medium · source : tests/test_real_files.py, 25 décembre 2026
 
 Une ligne courte vue quatre fois est prise pour un en-tête et retirée partout. Un loyer de 1 200 répété sur quatre trimestres disparaît de la transcription. Recommandation : ne jamais retirer une ligne qui contient un chiffre. Effet : quelques en-têtes datés resteraient. Règle : clean_markdown dans src/domains/documents/markdown_rules.py.
+
+**Preuves**
+
+- test · 1 200 sur quatre relevés, doublons qui se suivent, fraction et numéro de page. · tests/test_markdown_cleaner.py
 
 ## Risques
 

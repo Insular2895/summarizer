@@ -3,23 +3,43 @@
   "kind": "question",
   "title": "Garder les lignes courtes répétées quand ce sont des chiffres ?",
   "description": "Une ligne courte vue quatre fois est prise pour un en-tête et retirée partout. Un loyer de 1 200 répété sur quatre trimestres disparaît de la transcription. Recommandation : ne jamais retirer une ligne qui contient un chiffre. Effet : quelques en-têtes datés resteraient. Règle : clean_markdown dans src/domains/documents/markdown_rules.py.",
-  "status": "open",
+  "status": "closed",
   "priority": "medium",
   "source": "tests/test_real_files.py, 25 décembre 2026",
   "created": "2026-12-25",
-  "updated": "2026-12-25",
+  "updated": "2026-12-26",
   "criteria": [],
   "depends_on": [],
   "conflicts_with": [],
   "distinct_from": [],
   "authorizations": [],
-  "evidence": [],
+  "evidence": [
+    {
+      "type": "test",
+      "text": "1 200 sur quatre relevés, doublons qui se suivent, fraction et numéro de page.",
+      "link": "tests/test_markdown_cleaner.py",
+      "date": "2026-12-26"
+    }
+  ],
   "history": [
     {
       "date": "2026-12-25",
       "by": "claude",
       "change": "créé",
       "digest": "5f95-4121-766a"
+    },
+    {
+      "date": "2026-12-26",
+      "by": "lucas",
+      "change": "→ closed : Décision du 26 décembre 2026 : ne perdre aucune information. Se répéter ne suffit pas pour être un en-tête ; dans le doute, la ligne reste.",
+      "digest": "4d78-86db-2e86"
+    },
+    {
+      "date": "2026-12-26",
+      "by": "claude",
+      "change": "preuve : test",
+      "digest": "9bf4-fc2c-f013"
     }
-  ]
+  ],
+  "resolution": "Décision du 26 décembre 2026 : ne perdre aucune information. Se répéter ne suffit pas pour être un en-tête ; dans le doute, la ligne reste."
 }
