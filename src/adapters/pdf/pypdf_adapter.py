@@ -9,6 +9,7 @@ from pypdf.errors import FileNotDecryptedError, PyPdfError
 
 from src.domains.documents import (
     FORMULA_RE,
+    UNREAD_PAGE,
     PdfComplexity,
     classify,
     count_table_hints,
@@ -16,8 +17,6 @@ from src.domains.documents import (
 )
 from src.shared.slug_rules import safe_slug
 from src.storage.files_repository import ensure_dir
-
-UNREAD_PAGE = "[Aucun texte lisible sur cette page du PDF : à vérifier dans l'original.]"
 
 
 class UnreadablePdfError(RuntimeError):

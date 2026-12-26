@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.domains.documents.markdown_rules import clean_markdown
+from src.domains.documents.markdown_rules import UNREAD_PAGE, clean_markdown, is_usable_markdown
 
 
 def pages(*bodies: str) -> str:
@@ -12,6 +12,13 @@ def pages(*bodies: str) -> str:
 def on_page(cleaned: str, number: int) -> list[str]:
     after = cleaned.split(f"# Page {number}\n", 1)[1]
     return [line for line in after.split("\n# Page ")[0].splitlines() if line]
+
+
+def test_notices_of_unread_pages_are_not_content() -> None:
+    """Trois avis suffisaient à faire passer « 42 » pour un document lisible."""
+    assert not is_usable_markdown(pages("42", *[UNREAD_PAGE] * 3))
+    assert not is_usable_markdown(pages("42", *[UNREAD_PAGE] * 30))
+    assert is_usable_markdown(pages("Texte lu. " * 25, UNREAD_PAGE))
 
 
 def test_without_page_marks_only_blank_lines_go() -> None:

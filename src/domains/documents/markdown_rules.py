@@ -12,6 +12,9 @@ from dataclasses import dataclass
 
 # Écrit par nos lecteurs devant chaque page. Sans ces repères, rien n'est retiré.
 PAGE = re.compile(r"^# Page (\d+)$")
+# Notre avis, pas du contenu : il reste dans le document, sans compter dans sa qualité.
+UNREAD_PAGE = "[Aucun texte lisible sur cette page du PDF : à vérifier dans l'original.]"
+UNREAD = re.compile(rf"^# Page \d+\n\n{re.escape(UNREAD_PAGE)}$", re.MULTILINE)
 NUMBERING = re.compile(r"^(?:page\s+)?(\d+)(?:\s*(?:/|sur|of)\s*(\d+))?$", re.IGNORECASE)
 FEWEST_PAGES, LONGEST_HEADER = 3, 80
 
@@ -94,7 +97,7 @@ def _may_run(line: str) -> bool:
 
 
 def is_usable_markdown(markdown: str) -> bool:
-    text = markdown.strip()
+    text = UNREAD.sub("", markdown).strip()
     if len(text) < 200:
         return False
     headings = sum(1 for line in text.splitlines() if line.startswith("#"))

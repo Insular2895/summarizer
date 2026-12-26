@@ -14,10 +14,11 @@ from src.domains.documents.document_contract import (
 )
 from src.domains.documents.document_service import DocumentService
 from src.domains.documents.engine_rules import PdfEnginePlan, choose_engine_order
-from src.domains.documents.markdown_rules import clean_markdown
+from src.domains.documents.markdown_rules import UNREAD_PAGE, clean_markdown
 
 __all__ = [
     "FORMULA_RE",
+    "UNREAD_PAGE",
     "DocumentFiles",
     "DocumentRequest",
     "DocumentService",
