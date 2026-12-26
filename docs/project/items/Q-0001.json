@@ -3,11 +3,11 @@
   "kind": "question",
   "title": "Transcript : garder dans ce dépôt, ou lui en créer un ?",
   "description": "Recommandation : ici tant qu'il partage le moteur vidéo. 32 de ses tests passent encore. Une fusion directe donnerait 16 conflits.",
-  "status": "open",
+  "status": "closed",
   "priority": "medium",
   "source": "Audit du 24 décembre 2026",
   "created": "2026-12-24",
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "criteria": [],
   "depends_on": [],
   "conflicts_with": [],
@@ -20,6 +20,13 @@
       "by": "claude",
       "change": "créé",
       "digest": "38f0-b653-3c71"
+    },
+    {
+      "date": "2026-12-25",
+      "by": "Lucas",
+      "change": "→ closed : Transcript reste dans ce dépôt, un seul chantier. Mission de finalisation, 25 décembre 2026",
+      "digest": "a5e6-9a92-d235"
     }
-  ]
+  ],
+  "resolution": "Transcript reste dans ce dépôt, un seul chantier. Mission de finalisation, 25 décembre 2026"
 }

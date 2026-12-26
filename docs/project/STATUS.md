@@ -10,13 +10,13 @@ Résumer un document ou une vidéo en gardant la preuve de chaque information.
 
 ## Questions pour Lucas
 
-- **Q-0001** Transcript : garder dans ce dépôt, ou lui en créer un ? · ouvert
 - **Q-0002** Usage local, en ligne, ou les deux ? · ouvert
 - **Q-0003** Budget d'évaluation avec une vraie IA ? · ouvert
 
 ## En relecture ou vérifié
 
 - **R-0001** Suivi commun dans Summariz · en relecture · autorisé : développer
+- **R-0004** Lire de vrais fichiers, sans simulation · en relecture · autorisé : développer
 
 ## Propositions, pas encore validées
 

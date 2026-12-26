@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from src.domains.jobs import VideoStatus
 from src.domains.videos.keeping_service import keep_or_delete
-from src.domains.videos.subtitle_rules import subtitle_to_text
+from src.domains.videos.subtitle_rules import subtitle_to_text, subtitle_to_timed_text
 from src.domains.videos.video_contract import VideoOptions, VideoTools, YouTubeVideo
 
 
@@ -19,8 +19,9 @@ def summarize_video(tools: VideoTools, video: YouTubeVideo, options: VideoOption
     tools.progress(f"[1/5] Extraction transcript: {video.title}")
     subtitles = tools.source.download_subtitles(video.url, video.slug)
     tools.progress("[2/5] Conversion TXT")
-    transcript = subtitle_to_text(tools.store.read_text(subtitles))
-    tools.store.save_transcript(video.slug, transcript)
+    source = tools.store.read_text(subtitles)
+    transcript = subtitle_to_text(source)
+    tools.store.save_transcript(video.slug, transcript, subtitle_to_timed_text(source))
     tools.progress("[3/5] Appel Gemini")
     output_path, model_used = tools.summarizer.summarize(
         video.title, video.url, transcript, output_path, summary_focus=options.summary_focus
