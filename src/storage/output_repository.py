@@ -67,8 +67,11 @@ class VideoRepository(OutputRepository):
         parents = [folder] if folder else []
         return project_path("output", "videos", *parents, f"{slug}.md")
 
-    def save_transcript(self, slug: str, text: str) -> None:
-        write_text(project_path("cache", "transcripts", slug, f"{slug}.txt"), text)
+    def save_transcript(self, slug: str, text: str, timed_text: str = "") -> None:
+        folder = project_path("cache", "transcripts", slug)
+        write_text(folder / f"{slug}.txt", text)
+        if timed_text:
+            write_text(folder / f"{slug}.horodatage.md", timed_text)
 
     def delete_transcript(self, slug: str) -> None:
         safe_delete(project_path("cache", "transcripts", slug))

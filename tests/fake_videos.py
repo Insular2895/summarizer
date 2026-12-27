@@ -40,7 +40,7 @@ class FolderStore(OutputRepository):
     def summary_path(self, slug: str, folder: str | None = None) -> Path:
         return self.folder / (folder or "videos") / f"{slug}.md"
 
-    def save_transcript(self, slug: str, text: str) -> None:
+    def save_transcript(self, slug: str, text: str, timed_text: str = "") -> None:
         self.write_text(self.folder / f"{slug}.txt", text)
 
     def delete_transcript(self, slug: str) -> None:

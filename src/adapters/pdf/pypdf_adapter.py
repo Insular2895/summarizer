@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pypdf import PdfReader
+from pypdf import PageObject, PdfReader
+from pypdf.errors import FileNotDecryptedError, PyPdfError
 
 from src.domains.documents import (
     FORMULA_RE,
+    UNREAD_PAGE,
     PdfComplexity,
     classify,
     count_table_hints,
@@ -15,6 +17,28 @@ from src.domains.documents import (
 )
 from src.shared.slug_rules import safe_slug
 from src.storage.files_repository import ensure_dir
+
+
+class UnreadablePdfError(RuntimeError):
+    """Le fichier lui-même est en cause : changer de moteur n'y ferait rien."""
+
+
+def open_pdf(pdf_path: Path) -> PdfReader:
+    try:
+        reader = PdfReader(str(pdf_path))
+        len(reader.pages)
+    except FileNotDecryptedError as error:
+        raise UnreadablePdfError(
+            f"{pdf_path.name} est protégé par un mot de passe. Enregistre une copie sans "
+            "protection, puis recommence."
+        ) from error
+    except PyPdfError as error:
+        raise UnreadablePdfError(
+            f"{pdf_path.name} est vide, incomplet ou n'est pas un PDF ({error})."
+        ) from error
+    if not reader.pages:
+        raise UnreadablePdfError(f"{pdf_path.name} ne contient aucune page.")
+    return reader
 
 
 def extract_pdf_with_pypdf(pdf_path: Path, cache_dir: Path, max_pages: int | None = None) -> Path:
@@ -29,28 +53,31 @@ def write_pdf_text_as_markdown(
     output_path: Path,
     max_pages: int | None = None,
 ) -> Path:
-    try:
-        from pypdf import PdfReader
-    except ImportError as exc:  # pragma: no cover - environment dependent
-        raise RuntimeError("pypdf is not installed. Run: pip install pypdf") from exc
-
-    reader = PdfReader(str(pdf_path))
+    reader = open_pdf(pdf_path)
     pages = reader.pages[:max_pages] if max_pages is not None else reader.pages
-    parts: list[str] = []
-    for index, page in enumerate(pages, start=1):
-        text = page.extract_text() or ""
-        if text.strip():
-            parts.append(f"# Page {index}\n\n{text.strip()}")
-    if not parts:
+    texts = [_page_text(page) for page in pages]
+    if not any(texts):
         raise RuntimeError("pypdf did not extract any text from this PDF.")
 
     ensure_dir(output_path.parent)
-    output_path.write_text("\n\n".join(parts).strip() + "\n", encoding="utf-8")
+    # Une page muette est annoncée : la passer sous silence ferait croire à un document complet.
+    parts = [
+        f"# Page {number}\n\n{text or UNREAD_PAGE}" for number, text in enumerate(texts, start=1)
+    ]
+    output_path.write_text("\n\n".join(parts) + "\n", encoding="utf-8")
     return output_path
 
 
+def _page_text(page: PageObject) -> str:
+    """Une page abîmée n'emporte pas les autres."""
+    try:
+        return (page.extract_text() or "").strip()
+    except Exception:
+        return ""
+
+
 def analyze_pdf_complexity(pdf_path: Path, max_sample_pages: int = 8) -> PdfComplexity:
-    reader = PdfReader(str(pdf_path))
+    reader = open_pdf(pdf_path)
     page_count = len(reader.pages)
     sample_indexes = pages_to_sample(page_count, max_sample_pages)
     texts: list[str] = []
@@ -58,7 +85,7 @@ def analyze_pdf_complexity(pdf_path: Path, max_sample_pages: int = 8) -> PdfComp
 
     for index in sample_indexes:
         page = reader.pages[index]
-        texts.append(page.extract_text() or "")
+        texts.append(_page_text(page))
         image_count += _count_page_images(page)
 
     joined_text = "\n".join(texts)

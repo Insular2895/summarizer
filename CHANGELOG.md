@@ -1,5 +1,15 @@
 # Changelog
 
+## À venir
+
+### Corrigé
+- Le nettoyage d'un PDF ne retire plus les lignes chiffrées répétées, les lignes identiques qui se suivent, ni les fractions prises pour un numéro de page ([règle](docs/PIPELINE.md)).
+- Un nombre seul ou redit dans des sous-titres n'est plus perdu.
+- Une page sans texte ou abîmée est annoncée à sa place ; un PDF sans page est refusé sans dépense.
+
+### Ajouté
+- `<slug>.horodatage.md` à côté de la transcription d'une vidéo : l'heure devant chaque ligne.
+
 ## 2.0.0 · 2026-12-24
 
 ### À faire après la mise à jour
