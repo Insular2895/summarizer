@@ -72,8 +72,12 @@ def test_a_page_that_holds_nothing_else_keeps_its_line() -> None:
 @pytest.mark.parametrize("written", ["Page {}", "page {} / 4", "Page {} sur 4"])
 def test_the_number_of_the_page_goes_and_a_fraction_stays(written: str) -> None:
     lines = [written.format(n) for n in range(1, 5)]
-    cleaned = clean_markdown(pages(*(f"Texte\n3 / 4\nSuite\n{line}" for line in lines)))
-    assert [on_page(cleaned, n) for n in range(1, 5)] == [["Texte", "3 / 4", "Suite"]] * 4
+    cleaned = clean_markdown(
+        pages(*(f"Texte {n}\n3 / 4\nSuite {n}\n{line}" for n, line in enumerate(lines, 1)))
+    )
+    assert [on_page(cleaned, n) for n in range(1, 5)] == [
+        [f"Texte {n}", "3 / 4", f"Suite {n}"] for n in range(1, 5)
+    ]
 
 
 @pytest.mark.parametrize("written", ["{} sur 4", "{} / 4", "{}"])
