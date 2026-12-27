@@ -15,7 +15,7 @@ PAGE = re.compile(r"^# Page (\d+)$")
 # Notre avis, pas du contenu : il reste dans le document, sans compter dans sa qualité.
 UNREAD_PAGE = "[Aucun texte lisible sur cette page du PDF : à vérifier dans l'original.]"
 UNREAD = re.compile(rf"^# Page \d+\n\n{re.escape(UNREAD_PAGE)}$", re.MULTILINE)
-NUMBERING = re.compile(r"^(?:page\s+)?(\d+)(?:\s*(?:/|sur|of)\s*(\d+))?$", re.IGNORECASE)
+NUMBERING = re.compile(r"^page\s+(\d+)(?:\s*(?:/|sur|of)\s*(\d+))?$", re.IGNORECASE)
 FEWEST_PAGES, LONGEST_HEADER = 3, 80
 
 
@@ -61,7 +61,7 @@ def _enough(count: int, pages: list[Page]) -> bool:
 
 
 def _drop_numbering(pages: list[Page], side: int) -> None:
-    """« 3 / 12 » en bas de la page 3 répète le repère ; « 3 / 4 » ailleurs est une fraction."""
+    """« Page 3 » en bas de la page 3 répète le repère. « 3 / 12 » seul peut être une note."""
     totals = {page.number: _numbered(page.edge(side), page.number) for page in pages}
     counts = Counter(total for total in totals.values() if total is not None)
     if not counts:
@@ -74,10 +74,9 @@ def _drop_numbering(pages: list[Page], side: int) -> None:
 
 
 def _numbered(line: str, number: int) -> str | None:
-    """Le total annoncé, vide s'il n'y en a pas ; None si ce n'est pas le numéro de la page.
-    Un nombre seul reste : rien ne le distingue d'une donnée."""
+    """Le total annoncé, vide s'il n'y en a pas ; None si ce n'est pas le numéro de la page."""
     found = NUMBERING.match(line)
-    if not found or int(found[1]) != number or line.isdigit():
+    if not found or int(found[1]) != number:
         return None
     return found[2] or ""
 

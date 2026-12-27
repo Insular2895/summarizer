@@ -48,7 +48,7 @@ Règle validée le 26 décembre 2026 (Q-0004). Se répéter ne suffit pas pour �
 | Contient un chiffre | gardée, à sa page et dans l'ordre, même répétée |
 | Identique à la précédente | gardée |
 | Titre sans chiffre, au même bord de plus de la moitié des pages, trois au moins | gardé une fois, retiré ensuite |
-| « 3 / 12 » ou « Page 3 » au bord de la page 3, comme sur la plupart des pages | retirée : le repère `# Page 3` dit déjà la même chose |
+| « Page 3 » ou « Page 3 sur 12 » au bord de la page 3, comme sur la plupart des pages | retirée : le repère `# Page 3` dit déjà la même chose |
 | Même forme ailleurs, ou d'un autre numéro | gardée : c'est une fraction ou une référence |
 | Texte sans repère de page (MinerU, Marker) | rien n'est retiré, sauf les lignes vides en trop |
 
