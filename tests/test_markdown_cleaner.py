@@ -69,18 +69,22 @@ def test_a_page_that_holds_nothing_else_keeps_its_line() -> None:
     assert on_page(cleaned, 2) == ["Néant"]
 
 
-def test_the_number_of_the_page_goes_and_a_fraction_stays() -> None:
-    for written in ("Page {}", "page {} / 4", "Page {} sur 4"):
-        lines = [written.format(n) for n in range(1, 5)]
-        numbered = pages(*(f"Texte\n3 / 4\nSuite\n{line}" for line in lines))
-        cleaned = clean_markdown(numbered)
-        assert cleaned.count("3 / 4") == 4 and not any(f"\n{line}\n" in cleaned for line in lines)
+@pytest.mark.parametrize("written", ["Page {}", "page {} / 4", "Page {} sur 4"])
+def test_the_number_of_the_page_goes_and_a_fraction_stays(written: str) -> None:
+    lines = [written.format(n) for n in range(1, 5)]
+    cleaned = clean_markdown(pages(*(f"Texte\n3 / 4\nSuite\n{line}" for line in lines)))
+    assert [on_page(cleaned, n) for n in range(1, 5)] == [["Texte", "3 / 4", "Suite"]] * 4
+
+
+@pytest.mark.parametrize("written", ["{} sur 4", "{} / 4", "{}"])
+def test_without_the_word_page_a_number_may_be_a_score(written: str) -> None:
+    scores = [written.format(n) for n in range(1, 5)]
+    cleaned = clean_markdown(pages(*(f"Résultat essai\n{score}" for score in scores)))
+    assert [on_page(cleaned, n)[-1] for n in range(1, 5)] == scores
+
+
+def test_a_printed_number_that_differs_from_the_page_stays() -> None:
     assert "1 / 2" in clean_markdown(pages("Taux\n1 / 2", "Texte", "Suite", "Fin"))
-    # Sans le mot « page », rien ne distingue un numéro d'une note : les quatre restent.
-    for written in ("{} sur 4", "{} / 4", "{}"):
-        scores = [f"Résultat essai {n}\n{written.format(n)}" for n in range(1, 5)]
-        cleaned = clean_markdown(pages(*scores))
-        assert [on_page(cleaned, n)[-1] for n in range(1, 5)] == [s.split("\n")[1] for s in scores]
     # Le numéro imprimé qui diffère de la page du PDF est une référence, pas un double.
     shifted = clean_markdown(pages(*(f"Texte\nPage {n + 10}" for n in range(1, 5))))
     assert shifted.count("Page 1") == 4 + 4 - 3
