@@ -1,0 +1,16 @@
+{
+  "SIZE003:src/adapters/pdf/pypdf_adapter.py:c2818b3fee83:9cf5cb5db77a": {
+    "count": 1,
+    "decision": "guarded",
+    "evidence": {
+      "tests/sei_guards.py": "8f10180dd83ae1d5e19cf51fc7955e7805b671089628370480f68b48cbf332d9",
+      "tests/test_document_service.py": "8f399e2848d14c1566d61b7fcc88de87cc5966f7ce645feeaa6b24dabd2642a4"
+    },
+    "guard": "Conserver les appels de lecture, échantillonnage et classification et le format du résultat, sans dépasser 41 lignes. Revoir au prochain changement du lecteur.",
+    "owner": "Maintenance Summariz (Insular2895)",
+    "reason": "La mesure de complexité du PDF dépasse la cible d’une ligne. Elle échantillonne les pages et délègue déjà le classement au domaine documents.",
+    "review_by": "2027-01-28",
+    "source_sha256": "4c7ef160b40c0fd79ae00a9ce6405b1f7812cd371c9439b9093feaeaa79287c7",
+    "test": "test_pdf_sampling"
+  }
+}
