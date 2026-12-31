@@ -2,25 +2,25 @@
 
 Page produite par `sei project`. Ne pas modifier à la main.
 
-2026-12-31 · claude · branche `feat/R-0003-interface-review` · écrite à partir du commit `ce169a9`
+2026-12-31 · claude · branche `feat/R-0003-interface-review` · écrite à partir du commit `7513760`
 
 R-0003
 
 ## Fait
 
-- Audit des interfaces et captures avant modification, sans toucher au code
+- Écran Review en composants TypeScript, variables et textes à part, fiche de correspondance Figma
 
 ## Reste à faire
 
-- Accord de Lucas sur la base de départ, le périmètre et le développement
+- Accord de Lucas pour le premier test Figma ; accès Figma en édition ; règles SEI du reste de l'interface
 
 ## Contrôles lancés
 
-- Essais d'interface, Node et compilation dans une copie isolée
+- Interface, Node, Python, types et compilation réussis en local
 
 ## Attention
 
-- Branche locale, non poussée ; dépôt public
+- Branche locale ; droits des images et écarts SEI hérités à régler avant tout envoi
 
 ## Où lire la suite
 

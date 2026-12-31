@@ -3,18 +3,18 @@
   "by": "claude",
   "mission": "R-0003",
   "branch": "feat/R-0003-interface-review",
-  "commit": "ce169a9",
+  "commit": "7513760",
   "done": [
-    "Audit des interfaces et captures avant modification, sans toucher au code"
+    "Écran Review en composants TypeScript, variables et textes à part, fiche de correspondance Figma"
   ],
   "left": [
-    "Accord de Lucas sur la base de départ, le périmètre et le développement"
+    "Accord de Lucas pour le premier test Figma ; accès Figma en édition ; règles SEI du reste de l'interface"
   ],
   "checks": [
-    "Essais d'interface, Node et compilation dans une copie isolée"
+    "Interface, Node, Python, types et compilation réussis en local"
   ],
   "warnings": [
-    "Branche locale, non poussée ; dépôt public"
+    "Branche locale ; droits des images et écarts SEI hérités à régler avant tout envoi"
   ],
   "states": {
     "K-0001": "open",
@@ -24,7 +24,7 @@
     "Q-0004": "closed",
     "R-0001": "review",
     "R-0002": "proposed",
-    "R-0003": "proposed",
+    "R-0003": "approved",
     "R-0004": "review"
   }
 }

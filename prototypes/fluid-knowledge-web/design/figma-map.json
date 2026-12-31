@@ -74,7 +74,11 @@
       "code": {
         "path": "src/features/review/ReviewHeading.tsx",
         "export": "ReviewHeading",
-        "selector": ".review-heading"
+        "selector": ".page-heading",
+        "selector_by_variant": {
+          "integrated-card": ".review-heading",
+          "legacy": ".page-heading"
+        }
       },
       "variants": [
         "avec progression",
@@ -127,7 +131,21 @@
         "source": "code",
         "library": "motion",
         "gesture": "glissement horizontal, rotation limitée à 7°",
-        "reduced_motion": "sans déplacement ni rotation"
+        "reduced_motion": "rotation, entrée et appui supprimés ; le glissement et la sortie horizontale de 120 ms restent",
+        "property_owners": [
+          {
+            "property": "x",
+            "owner": "geste et App.jsx"
+          },
+          {
+            "property": "rotate, scale, teintes",
+            "owner": "App.jsx, dérivées de x"
+          },
+          {
+            "property": "opacity, y",
+            "owner": "ReviewCard.tsx, entrée"
+          }
+        ]
       },
       "origin": "PROJECT",
       "figma": {
@@ -225,7 +243,11 @@
         "node_id": null,
         "component_name": null
       },
-      "last_verified": null
+      "last_verified": null,
+      "parent_by_variant": {
+        "dans la carte": "review.card",
+        "colonne latérale (legacy)": "review.workspace"
+      }
     },
     {
       "logical_id": "review.decisions",
@@ -256,7 +278,13 @@
         "source": "code",
         "library": "CSS",
         "gesture": "survol et appui",
-        "reduced_motion": "transitions coupées"
+        "reduced_motion": "transitions coupées",
+        "property_owners": [
+          {
+            "property": "transform, filter, box-shadow, background",
+            "owner": "src/styles/review.css"
+          }
+        ]
       },
       "origin": "PROJECT",
       "figma": {
@@ -287,5 +315,13 @@
       "use": "src/assets",
       "license": "fournis par le projet, origine des rubans à confirmer"
     }
-  ]
+  ],
+  "transfer": {
+    "method": "figma-mcp",
+    "status": "non vérifié",
+    "planned_tool": "generate_figma_design",
+    "fallback": "capture d'écran ou reprise manuelle",
+    "source_export": null,
+    "export_tool_version": null
+  }
 }

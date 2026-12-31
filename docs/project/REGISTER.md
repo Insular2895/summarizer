@@ -47,6 +47,8 @@ Les interfaces web existent hors de main, jamais fusionnées. Pilote limité à 
 **Preuves**
 
 - test · Référence avant modification, copie isolée, données fictives : 78 essais d'interface réussis, 51 ignorés selon le format ; 17 essais Node ; compilation réussie. Essai du trousseau macOS non lancé.
+- test · Écran Review extrait : CSS résolu et HTML identiques sur 30 comparaisons, 78 essais d'interface, 17 essais Node, 272 essais Python ; un essai de sélection de texte était déjà instable avant.
+- review · Revue statique de l'écran Review : aucune régression identifiée ; réserves sur la fiche Figma corrigées ; droits de la miniature d'accueil à régler avant publication.
 
 **Autorisations**
 
