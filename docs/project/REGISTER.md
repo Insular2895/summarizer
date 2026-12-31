@@ -34,13 +34,25 @@ Demande le prix et le budget dans config/settings.yaml, sur le Mac de Lucas.
 
 ### R-0003 · Interface de Transcript
 
-Proposé, pas validé · priorité medium · source : Mission SEI V2, 24 décembre 2026, 19 h 38
+Validé · priorité medium · source : Mission SEI V2, 24 décembre 2026, 19 h 38
 
-Existe sur la branche codex/transcript-localhost-saas-20261108, jamais fusionnée : application web, API, notes, extension vers un usage en ligne.
+Les interfaces web existent hors de main, jamais fusionnées. Pilote limité à un seul écran, Review proposé. Audit fait ; corrections, fusion et test Figma attendent chacun l'accord de Lucas.
 
 **Critères d'acceptation**
 
 - portée pièce par pièce, sans remplacer le moteur actuel
+- rendu, gestes et animations identiques avant et après
+- données fictives seulement pour les captures et Figma
+
+**Preuves**
+
+- test · Référence avant modification, copie isolée, données fictives : 78 essais d'interface réussis, 51 ignorés selon le format ; 17 essais Node ; compilation réussie. Essai du trousseau macOS non lancé.
+
+**Autorisations**
+
+- développer · Lucas, 2026-12-31 · Lucas, session Claude Code, 31 décembre 2026 : « oui » aux quatre points proposés · limite : écran Review seulement, rendu identique, commits locaux sur feat/R-0003-interface-review ; ni push, ni fusion, ni déploiement, ni Figma
+
+Validé par Lucas le 2026-12-31 : Lucas, session Claude Code, 31 décembre 2026 : « oui » aux quatre points proposés
 
 ### R-0004 · Lire de vrais fichiers, sans simulation
 

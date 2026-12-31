@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-31",
+  "by": "claude",
+  "mission": "R-0003",
+  "branch": "feat/R-0003-interface-review",
+  "commit": "ce169a9",
+  "done": [
+    "Audit des interfaces et captures avant modification, sans toucher au code"
+  ],
+  "left": [
+    "Accord de Lucas sur la base de départ, le périmètre et le développement"
+  ],
+  "checks": [
+    "Essais d'interface, Node et compilation dans une copie isolée"
+  ],
+  "warnings": [
+    "Branche locale, non poussée ; dépôt public"
+  ],
+  "states": {
+    "K-0001": "open",
+    "Q-0001": "closed",
+    "Q-0002": "open",
+    "Q-0003": "open",
+    "Q-0004": "closed",
+    "R-0001": "review",
+    "R-0002": "proposed",
+    "R-0003": "proposed",
+    "R-0004": "review"
+  }
+}
