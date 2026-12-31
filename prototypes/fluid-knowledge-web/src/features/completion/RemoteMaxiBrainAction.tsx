@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronRightIcon } from "@radix-ui/react-icons";
-import { Check } from "./components/animate-ui/icons/check.jsx";
-import { Upload } from "./components/animate-ui/icons/upload.jsx";
-import { getRemoteMaxiBrainExport, sendRemoteMaxiBrainExport } from "./remote-analysis.js";
+import { Check } from "../../components/animate-ui/icons/check.jsx";
+import { Upload } from "../../components/animate-ui/icons/upload.jsx";
+import { getRemoteMaxiBrainExport, sendRemoteMaxiBrainExport } from "../../remote-analysis.js";
 
 const LABELS = {
   idle: "Envoyer vers Maxi Brain",

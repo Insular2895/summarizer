@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ReloadIcon } from "@radix-ui/react-icons";
 import { motion, useReducedMotion } from "motion/react";
-import { Check } from "./components/animate-ui/icons/check.jsx";
-import { TriangleAlert } from "./components/animate-ui/icons/triangle-alert.jsx";
-import "./export-workflow.css";
+import { Check } from "../../components/animate-ui/icons/check.jsx";
+import { TriangleAlert } from "../../components/animate-ui/icons/triangle-alert.jsx";
+import "../../styles/export-workflow.css";
 
 const DEMO_TIMELINE = [
   { at: 0, status: "preparing" },
