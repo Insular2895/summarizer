@@ -1,8 +1,10 @@
+import type { ExportStatus } from "../export/export.types.ts";
 import { useEffect, useRef, useState } from "react";
 import { ChevronRightIcon } from "@radix-ui/react-icons";
-import { Check } from "../../components/animate-ui/icons/check.jsx";
-import { Upload } from "../../components/animate-ui/icons/upload.jsx";
+import { Check } from "../../components/animate-ui/icons/check.tsx";
+import { Upload } from "../../components/animate-ui/icons/upload.tsx";
 import { getRemoteMaxiBrainExport, sendRemoteMaxiBrainExport } from "../../remote-analysis.js";
+import text from "./content/fr.json";
 
 const LABELS = {
   idle: "Envoyer vers Maxi Brain",
@@ -12,11 +14,20 @@ const LABELS = {
   failed: "Réessayer l’envoi vers Maxi Brain",
 };
 
-function isPending(state) {
+function isPending(state: string | null) {
   return state === "queued" || state === "sending";
 }
 
-export function RemoteMaxiBrainAction({ jobId, getReview, onDelivered, onWorkflowChange }) {
+interface RemoteMaxiBrainActionProps {
+  jobId: string;
+  getReview: () => unknown;
+  onDelivered?: () => void;
+  onWorkflowChange?: (change: { status: ExportStatus;
+  message: string;
+  retry?: (() => void) | null }) => void;
+}
+
+export function RemoteMaxiBrainAction({ jobId, getReview, onDelivered, onWorkflowChange }: RemoteMaxiBrainActionProps) {
   const [state, setState] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -25,7 +36,7 @@ export function RemoteMaxiBrainAction({ jobId, getReview, onDelivered, onWorkflo
 
   useEffect(() => {
     const controller = new AbortController();
-    let timer;
+    let timer: number | undefined;
     async function refresh() {
       try {
         const result = await getRemoteMaxiBrainExport(jobId, controller.signal);
@@ -44,7 +55,8 @@ export function RemoteMaxiBrainAction({ jobId, getReview, onDelivered, onWorkflo
           });
         }
         if (isPending(result.state)) timer = window.setTimeout(refresh, 4_000);
-      } catch (failure) {
+      } catch (caught) {
+        const failure = caught as Error & { code?: string; status?: number };
         if (!controller.signal.aborted && failure.status !== 404 && failure.status !== 401) {
           timer = window.setTimeout(refresh, 4_000);
         }
@@ -84,7 +96,8 @@ export function RemoteMaxiBrainAction({ jobId, getReview, onDelivered, onWorkflo
           retry: () => void send(),
         });
       }
-    } catch (failure) {
+    } catch (caught) {
+        const failure = caught as Error & { code?: string; status?: number };
       initiated.current = false;
       setError(failure.message);
       onWorkflowChange?.({
@@ -116,7 +129,7 @@ export function RemoteMaxiBrainAction({ jobId, getReview, onDelivered, onWorkflo
             ? <Check animate animateOnHover size={30} aria-hidden="true" />
             : <Upload animate={submitting || pending} animateOnHover size={32} aria-hidden="true" />}
         </span>
-        <span><strong>{label}</strong><small>Fiches gardées et notes</small></span>
+        <span><strong>{label}</strong><small>{text.fichesGardeesEtNotes}</small></span>
         {!done && !pending ? <ChevronRightIcon aria-hidden="true" /> : null}
       </button>
       <span className="sr-only" role="status">{label}</span>

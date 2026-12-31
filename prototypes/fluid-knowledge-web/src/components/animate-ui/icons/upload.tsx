@@ -1,3 +1,4 @@
+import type { AnimatedIconProps } from "./icon.types.ts";
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
@@ -9,7 +10,7 @@ export function Upload({
   size = 28,
   onMouseEnter,
   ...props
-}) {
+}: AnimatedIconProps) {
   const reducedMotion = useReducedMotion();
   const [hoverReplay, setHoverReplay] = useState(0);
   const shouldMove = Boolean(animate || hoverReplay);

@@ -8,8 +8,7 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
-  background:
-    radial-gradient(circle at 70% -20%, rgba(255, 255, 255, 0.92), transparent 38%),
+  background: radial-gradient(circle at 70% -20%, var(--body-fill), transparent 38%),
     var(--canvas);
 }
 
@@ -29,7 +28,7 @@ body {
   inset: -7vmax;
   overflow: hidden;
   pointer-events: none;
-  background: #fff;
+  background: var(--ambient-background-fill);
   transform: translate3d(var(--ambient-parallax-x), var(--ambient-parallax-y), 0);
   transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
@@ -58,7 +57,7 @@ body {
 }
 
 .app-shell[data-section="history"] .ambient-background {
-  background: #f7f8f9;
+  background: var(--ambient-background-fill-2);
 }
 
 .app-shell[data-section="history"] .ambient-ribbon-primary {
@@ -121,7 +120,7 @@ button {
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid rgba(23, 104, 242, 0.25);
+  outline: var(--focus-visible-focus-outline);
   outline-offset: 2px;
 }
 
@@ -134,7 +133,7 @@ textarea:focus-visible {
   flex-direction: column;
   padding: 24px 20px;
   border-right: 1px solid var(--line);
-  background: rgba(250, 250, 252, 0.9);
+  background: var(--sidebar-fill);
   backdrop-filter: blur(20px) saturate(120%);
 }
 
@@ -209,7 +208,7 @@ textarea:focus-visible {
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
-  color: #626975;
+  color: var(--sidebar-nav-ink);
   font-size: 14px;
   font-weight: 500;
   text-align: left;
@@ -237,7 +236,7 @@ textarea:focus-visible {
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
-  color: #626975;
+  color: var(--sidebar-nav-ink);
   font-size: 13px;
   font-weight: 500;
   text-align: left;

@@ -1,5 +1,5 @@
 // La photo locale n'est pas publiée. Sans elle, on affiche la miniature YouTube de la même vidéo.
-const [localPhoto] = Object.values(import.meta.glob("./assets/yusufa-sey-investor-pitch.jpg", { eager: true, import: "default" }));
+const [localPhoto] = Object.values(import.meta.glob<string>("../../assets/yusufa-sey-investor-pitch.jpg", { eager: true, import: "default" }));
 const thumbnail = localPhoto ?? "https://i.ytimg.com/vi/Io8ctiLGjbs/maxresdefault.jpg";
 
 // Short excerpt of the Playlist 32 summary for this public video.

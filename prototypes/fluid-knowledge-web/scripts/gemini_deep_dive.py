@@ -10,8 +10,9 @@ REPO_DIR = Path(__file__).resolve().parents[3]
 if str(REPO_DIR) not in sys.path:
     sys.path.insert(0, str(REPO_DIR))
 
-from src.config import ModelConfig, load_models  # noqa: E402
 from src.llm.gemini_client import GeminiClient, GeminiQuotaError  # noqa: E402
+
+from src.config import ModelConfig, load_models  # noqa: E402
 
 SYSTEM_PROMPT = """
 Tu es un assistant de recherche intégré à une fiche de résumé vidéo.
@@ -32,6 +33,30 @@ Structure attendue : Réponse, Ce que la source établit, Limites / vérificatio
 """.strip()
 
 
+def _read_message(message: Any) -> dict[str, str]:
+    if not isinstance(message, dict):
+        raise ValueError("Message invalide")
+    role = message.get("role")
+    content = message.get("content")
+    if role not in ("user", "assistant") or not isinstance(content, str) or not content.strip():
+        raise ValueError("Message invalide")
+    return {"role": role, "content": content}
+
+
+def _read_history(history: Any) -> list[dict[str, str]]:
+    if not isinstance(history, list) or len(history) > 20:
+        raise ValueError("Historique invalide")
+    messages = []
+    history_size = 0
+    for item in history:
+        message = _read_message(item)
+        history_size += len(message["content"])
+        if len(message["content"]) > 12_000 or history_size > 48_000:
+            raise ValueError("Historique trop long")
+        messages.append({"role": message["role"], "content": message["content"].strip()})
+    return messages
+
+
 def _read_payload() -> dict[str, Any]:
     value = json.load(sys.stdin)
     if not isinstance(value, dict):
@@ -43,23 +68,27 @@ def _read_payload() -> dict[str, Any]:
         if not isinstance(field, str) or not field.strip():
             raise ValueError(f"Champ manquant : {key}")
         result[key] = field.strip()
-    history = value.get("history", [])
-    if not isinstance(history, list) or len(history) > 20:
-        raise ValueError("Historique invalide")
-    result["history"] = []
-    history_size = 0
-    for message in history:
-        if not isinstance(message, dict):
-            raise ValueError("Message invalide")
-        role = message.get("role")
-        content = message.get("content")
-        if role not in ("user", "assistant") or not isinstance(content, str) or not content.strip():
-            raise ValueError("Message invalide")
-        history_size += len(content)
-        if len(content) > 12_000 or history_size > 48_000:
-            raise ValueError("Historique trop long")
-        result["history"].append({"role": role, "content": content.strip()})
+    result["history"] = _read_history(value.get("history", []))
     return result
+
+
+def _build_content(payload: dict[str, Any]) -> str:
+    return (
+        f"TITRE : {payload['title']}\n"
+        f"SOURCE : {payload['url']}\n\n"
+        f"PASSAGE SELECTIONNE :\n{payload['excerpt']}\n\n"
+        "HISTORIQUE DE CONVERSATION :\n"
+        + (
+            "\n\n".join(
+                f"{message['role'].upper()} : {message['content']}"
+                for message in payload["history"]
+            )
+            or "Aucun échange précédent."
+        )
+        + "\n\n"
+        f"QUESTION UTILISATEUR :\n{payload['question']}\n\n"
+        f"RESUME DE CONTEXTE :\n{payload['summary']}"
+    )
 
 
 def main() -> int:
@@ -73,24 +102,8 @@ def main() -> int:
             max_output_tokens=1_800,
             temperature=0.2,
         )
-        content = (
-            f"TITRE : {payload['title']}\n"
-            f"SOURCE : {payload['url']}\n\n"
-            f"PASSAGE SELECTIONNE :\n{payload['excerpt']}\n\n"
-            "HISTORIQUE DE CONVERSATION :\n"
-            + (
-                "\n\n".join(
-                    f"{message['role'].upper()} : {message['content']}"
-                    for message in payload["history"]
-                )
-                or "Aucun échange précédent."
-            )
-            + "\n\n"
-            f"QUESTION UTILISATEUR :\n{payload['question']}\n\n"
-            f"RESUME DE CONTEXTE :\n{payload['summary']}"
-        )
         answer = GeminiClient(api_key=payload["apiKey"], timeout_seconds=75, retries=1).generate(
-            SYSTEM_PROMPT, content, config
+            SYSTEM_PROMPT, _build_content(payload), config
         )
         print(json.dumps({"answer": answer, "model": config.model}, ensure_ascii=False))
         return 0

@@ -4,9 +4,15 @@ export interface VisualAnalysis {
   reason?: string;
 }
 
+export interface EvidenceFrame {
+  filename: string;
+  caption: string;
+}
+
 export interface Video {
   id: string;
   title: string;
+  url: string;
   source: string;
   summary: string;
   points: string[];
@@ -16,4 +22,9 @@ export interface Video {
   duration?: string | null;
   local?: boolean;
   visual?: VisualAnalysis;
+  videoId?: string;
+  sourceFile?: string;
+  remote?: boolean;
+  frames?: EvidenceFrame[];
+  frameBase?: string;
 }

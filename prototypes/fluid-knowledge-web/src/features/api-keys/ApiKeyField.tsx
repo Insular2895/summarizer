@@ -1,17 +1,28 @@
+import type { ApiKeyFlags } from "../session/session.types.ts";
 import { CheckIcon, LockClosedIcon, ReloadIcon } from "@radix-ui/react-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
+import text from "./content/fr.json";
 
 export const MASKED_API_KEY = "••••••••••••";
 
-export function isValidApiKeyDraft(value) {
+export function isValidApiKeyDraft(value: string) {
   return value.length >= 20 && value.length <= 512 && !/\s/.test(value);
 }
 
-export function ApiKeyField({ name, id, label, description, configured, onSync }) {
+interface ApiKeyFieldProps {
+  name: keyof ApiKeyFlags;
+  id: string;
+  label: string;
+  description: string;
+  configured: boolean;
+  onSync: (name: keyof ApiKeyFlags, value: string | null) => Promise<unknown>;
+}
+
+export function ApiKeyField({ name, id, label, description, configured, onSync }: ApiKeyFieldProps) {
   const [draft, setDraft] = useState(configured ? MASKED_API_KEY : "");
   const [dirty, setDirty] = useState(false);
   const [syncState, setSyncState] = useState(configured ? "saved" : "empty");
-  const inFlightValue = useRef(null);
+  const inFlightValue = useRef<string | null>(null);
 
   useEffect(() => {
     if (dirty || inFlightValue.current !== null) return;
@@ -19,7 +30,7 @@ export function ApiKeyField({ name, id, label, description, configured, onSync }
     setSyncState(configured ? "saved" : "empty");
   }, [configured, dirty]);
 
-  const commitDraft = useCallback(async (candidate) => {
+  const commitDraft = useCallback(async (candidate: string) => {
     const normalized = candidate.trim();
     if (normalized === MASKED_API_KEY || inFlightValue.current === normalized) return;
     if (normalized && !isValidApiKeyDraft(normalized)) {
@@ -76,7 +87,7 @@ export function ApiKeyField({ name, id, label, description, configured, onSync }
           onChange={(event) => { setDraft(event.target.value); setDirty(true); }}
           onFocus={(event) => { if (!dirty && configured) event.currentTarget.select(); }}
           onBlur={() => { if (dirty) void commitDraft(draft); }}
-          placeholder="Coller la clé API"
+          placeholder={text.collerLaCleApi}
           aria-describedby={`${id}-sync`}
           autoComplete="off"
           spellCheck="false"

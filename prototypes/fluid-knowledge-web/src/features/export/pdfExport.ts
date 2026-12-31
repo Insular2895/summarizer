@@ -1,11 +1,11 @@
+import type { ExportOptions } from "./export.types.ts";
 import { readExportFrames } from "./evidenceFrames.ts";
 import { markdownToPlainText, slugifyFilename } from "./exportEntries.ts";
 
-export async function downloadPdfExport({ playlistTitle, entries, exportedAt }) {
+export async function downloadPdfExport({ playlistTitle, entries, exportedAt }: ExportOptions) {
   const { jsPDF } = await import("jspdf");
   const document = new jsPDF({ unit: "mm", format: "a4" });
   const pageWidth = 210;
-  const pageHeight = 297;
   const margin = 18;
   const contentWidth = pageWidth - margin * 2;
   const footerY = 285;
@@ -15,16 +15,16 @@ export async function downloadPdfExport({ playlistTitle, entries, exportedAt }) 
     document.addPage();
     y = 22;
   };
-  const ensureSpace = (height) => {
+  const ensureSpace = (height: number) => {
     if (y + height > footerY - 8) addPage();
   };
-  const writeLines = (text, {
+  const writeLines = (text: string, {
     size = 9.5,
     lineHeight = 4.8,
     bold = false,
     color = [47, 54, 65],
     after = 3,
-  } = {}) => {
+  }: { size?: number; lineHeight?: number; bold?: boolean; color?: [number, number, number]; after?: number } = {}) => {
     document.setFont("helvetica", bold ? "bold" : "normal");
     document.setFontSize(size);
     document.setTextColor(...color);

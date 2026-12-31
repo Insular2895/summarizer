@@ -1,16 +1,27 @@
+import type { HistoryEntry } from "../session/session.types.ts";
 import { CheckIcon, ChevronRightIcon, DotsHorizontalIcon, ReaderIcon, ReloadIcon, TrashIcon } from "@radix-ui/react-icons";
 import { useEffect, useState } from "react";
 import { IconTile } from "../../components/IconTile.tsx";
+import text from "./content/fr.json";
 
-export function HistoryTable({ entries, onOpen, selecting = false, selectedIds = [], onToggle, onRemove }) {
-  const [openMenuId, setOpenMenuId] = useState(null);
+interface HistoryTableProps {
+  entries: HistoryEntry[];
+  onOpen: (id: string) => void;
+  selecting?: boolean;
+  selectedIds?: string[];
+  onToggle?: (id: string) => void;
+  onRemove?: (id: string) => void;
+}
+
+export function HistoryTable({ entries, onOpen, selecting = false, selectedIds = [], onToggle, onRemove }: HistoryTableProps) {
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!openMenuId) return undefined;
-    const closeMenu = (event) => {
-      if (!event.target.closest(".history-row-actions")) setOpenMenuId(null);
+    const closeMenu = (event: PointerEvent) => {
+      if (!(event.target as Element).closest(".history-row-actions")) setOpenMenuId(null);
     };
-    const closeOnEscape = (event) => {
+    const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpenMenuId(null);
     };
     document.addEventListener("pointerdown", closeMenu);
@@ -24,8 +35,8 @@ export function HistoryTable({ entries, onOpen, selecting = false, selectedIds =
   useEffect(() => setOpenMenuId(null), [selecting]);
 
   return (
-    <div className={`history-table${selecting ? " is-selecting" : ""}`} aria-label="Historique des traitements">
-      <div className="history-head" aria-hidden="true"><span>Source</span><span>Vidéos</span><span>Gardées</span><span>Statut</span><span /></div>
+    <div className={`history-table${selecting ? " is-selecting" : ""}`} aria-label={text.historiqueDesTraitements}>
+      <div className="history-head" aria-hidden="true"><span>{text.source}</span><span>{text.videos}</span><span>{text.gardees}</span><span>{text.statut}</span><span /></div>
       {entries.map((entry) => {
         const selected = selectedIds.includes(entry.id);
         const activateRow = () => selecting ? onToggle?.(entry.id) : onOpen(entry.id);
@@ -49,8 +60,8 @@ export function HistoryTable({ entries, onOpen, selecting = false, selectedIds =
                 <button type="button" aria-label={`Actions pour ${entry.sourceTitle}`} aria-haspopup="menu" aria-expanded={openMenuId === entry.id} onClick={() => setOpenMenuId((current) => current === entry.id ? null : entry.id)}><DotsHorizontalIcon aria-hidden="true" /></button>
                 {openMenuId === entry.id ? (
                   <div className="history-row-menu" role="menu">
-                    <button type="button" role="menuitem" onClick={() => { setOpenMenuId(null); onOpen(entry.id); }}><ReaderIcon aria-hidden="true" /> Ouvrir le reçu</button>
-                    <button className="danger" type="button" role="menuitem" onClick={() => { setOpenMenuId(null); onRemove(entry.id); }}><TrashIcon aria-hidden="true" /> Retirer de History</button>
+                    <button type="button" role="menuitem" onClick={() => { setOpenMenuId(null); onOpen(entry.id); }}><ReaderIcon aria-hidden="true" /> {text.ouvrirLeRecu}</button>
+                    <button className="danger" type="button" role="menuitem" onClick={() => { setOpenMenuId(null); onRemove(entry.id); }}><TrashIcon aria-hidden="true" /> {text.retirerDeHistory}</button>
                   </div>
                 ) : null}
               </>

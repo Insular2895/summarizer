@@ -1,16 +1,28 @@
+import type { Playlist } from "../session/session.types.ts";
 import { ExclamationTriangleIcon, ReloadIcon } from "@radix-ui/react-icons";
 import { ReviewHeading } from "./ReviewHeading.tsx";
 import { REVIEW_LAYOUT_VARIANT } from "./layoutVariant.ts";
+import text from "./content/fr.json";
 
-export function WaitingWorkspace({ playlist, readyCount, decidedCount, sourceError, onHome, onOpenApiKeys, onReadCards }) {
+interface WaitingWorkspaceProps {
+  playlist: Playlist;
+  readyCount: number;
+  decidedCount: number;
+  sourceError: string;
+  onHome: () => void;
+  onOpenApiKeys: () => void;
+  onReadCards: () => void;
+}
+
+export function WaitingWorkspace({ playlist, readyCount, decidedCount, sourceError, onHome, onOpenApiKeys, onReadCards }: WaitingWorkspaceProps) {
   if (!readyCount && (playlist.jobStatus === "queued" || playlist.jobStatus === "running")) {
     return (
       <div className="review-page" data-testid="waiting-page" data-review-layout={REVIEW_LAYOUT_VARIANT}>
         <ReviewHeading playlist={playlist} />
-        <section className="desktop-review-card review-preparation" aria-label="Analyse de la playlist">
+        <section className="desktop-review-card review-preparation" aria-label={text.analyseDeLaPlaylist}>
           <ReloadIcon width="28" height="28" aria-hidden="true" />
           <p role="status">{playlist.visualProcessing ? "Analyse visuelle en cours" : "Préparation de la première fiche"}</p>
-          <span>L’analyse continue en arrière-plan.</span>
+          <span>{text.analyseContinueEnArrierePlan}</span>
         </section>
       </div>
     );
@@ -26,7 +38,7 @@ export function WaitingWorkspace({ playlist, readyCount, decidedCount, sourceErr
         <p className="eyebrow">{paused ? "Quota API atteint" : playlist.name}</p>
         {empty ? (
           <>
-            <h1>Aucune fiche disponible</h1>
+            <h1>{text.aucuneFicheDisponible}</h1>
             <p>{sourceError || "L’analyse n’a produit aucune fiche pour cette playlist."}</p>
           </>
         ) : (
@@ -35,7 +47,7 @@ export function WaitingWorkspace({ playlist, readyCount, decidedCount, sourceErr
             <p>{readyCount ? `${decidedCount} carte${decidedCount > 1 ? "s" : ""} déjà enregistrée${decidedCount > 1 ? "s" : ""}. ` : ""}{paused ? "La préparation reprend quand la clé redevient utilisable ou après l’ajout d’une clé de secours." : "Tu peux quitter cet écran, l’analyse continue en arrière-plan."}</p>
           </>
         )}
-        <div className="dialog-actions">{readyCount ? <button type="button" onClick={onReadCards}>Relire les cartes</button> : <button type="button" onClick={onHome}>Nouvelle source</button>}{paused ? <button className="primary-dialog-action" type="button" onClick={onOpenApiKeys}>Ajouter une clé de secours</button> : null}</div>
+        <div className="dialog-actions">{readyCount ? <button type="button" onClick={onReadCards}>{text.relireLesCartes}</button> : <button type="button" onClick={onHome}>{text.nouvelleSource}</button>}{paused ? <button className="primary-dialog-action" type="button" onClick={onOpenApiKeys}>{text.ajouterUneCleDeSecours}</button> : null}</div>
       </section>
     </div>
   );

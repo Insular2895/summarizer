@@ -1,12 +1,23 @@
+import type { HistoryEntry } from "../session/session.types.ts";
 import { ArchiveIcon, CheckIcon, Cross1Icon, InfoCircledIcon, Pencil2Icon, TrashIcon } from "@radix-ui/react-icons";
 import { useEffect, useState } from "react";
 import { HISTORY_LIMIT } from "../../app/config.ts";
 import { HistoryTable } from "./HistoryTable.tsx";
+import text from "./content/fr.json";
 
-export function HistoryWorkspace({ activeEntry, entries, onOpen, onReview, onClearHistory, onRemoveEntries }) {
+interface HistoryWorkspaceProps {
+  activeEntry: HistoryEntry | null;
+  entries: HistoryEntry[];
+  onOpen: (id: string) => void;
+  onReview: () => void;
+  onClearHistory: () => void;
+  onRemoveEntries: (ids: string[]) => void;
+}
+
+export function HistoryWorkspace({ activeEntry, entries, onOpen, onReview, onClearHistory, onRemoveEntries }: HistoryWorkspaceProps) {
   const [confirmClear, setConfirmClear] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [selectedIds, setSelectedIds] = useState([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   useEffect(() => {
     const availableIds = new Set(entries.map((entry) => entry.id));
@@ -27,7 +38,7 @@ export function HistoryWorkspace({ activeEntry, entries, onOpen, onReview, onCle
     setSelectedIds([]);
   };
 
-  const toggleEntry = (entryId) => {
+  const toggleEntry = (entryId: string) => {
     setSelectedIds((current) => current.includes(entryId)
       ? current.filter((id) => id !== entryId)
       : [...current, entryId]);
@@ -45,11 +56,11 @@ export function HistoryWorkspace({ activeEntry, entries, onOpen, onReview, onCle
 
   return (
     <div className="simple-page history-page" data-testid="history-page">
-      <header className="page-heading"><div><p className="eyebrow">Bibliothèque locale</p><h1>History</h1><p>Retrouve tes exports récents et ouvre leur reçu.</p></div></header>
+      <header className="page-heading"><div><p className="eyebrow">{text.bibliothequeLocale}</p><h1>{text.history}</h1><p>{text.retrouveTesExportsRecentsEt}</p></div></header>
 
       {activeEntry ? (
         <section className="history-section" aria-labelledby="active-history-title">
-          <div className="history-section-heading"><div><p className="eyebrow">En cours</p><h2 id="active-history-title">Session active</h2></div><button type="button" onClick={onReview}>Reprendre Review</button></div>
+          <div className="history-section-heading"><div><p className="eyebrow">{text.enCours}</p><h2 id="active-history-title">{text.sessionActive}</h2></div><button type="button" onClick={onReview}>{text.reprendreReview}</button></div>
           <HistoryTable entries={[activeEntry]} onOpen={onOpen} />
         </section>
       ) : null}
@@ -57,9 +68,9 @@ export function HistoryWorkspace({ activeEntry, entries, onOpen, onReview, onCle
       <section className="history-section history-library" aria-labelledby="finished-history-title">
         <div className="history-section-heading">
           <div>
-            <p className="eyebrow">Exports confirmés</p>
-            <h2 id="finished-history-title">Terminés</h2>
-            <p className="history-retention-note">Les 30 reçus les plus récents sur cet appareil.</p>
+            <p className="eyebrow">{text.exportsConfirmes}</p>
+            <h2 id="finished-history-title">{text.termines}</h2>
+            <p className="history-retention-note">{text.les30RecusLesPlus}</p>
           </div>
           <div className="history-heading-actions">
             <span className="history-count" aria-label={`${entries.length} reçus sur ${HISTORY_LIMIT} maximum`}>{entries.length} sur {HISTORY_LIMIT}</span>
@@ -72,7 +83,7 @@ export function HistoryWorkspace({ activeEntry, entries, onOpen, onReview, onCle
           </div>
         </div>
         {editing ? (
-          <div className="history-selection-bar" role="toolbar" aria-label="Modifier History">
+          <div className="history-selection-bar" role="toolbar" aria-label={text.modifierHistory}>
             <button type="button" onClick={toggleAll}>
               <CheckIcon aria-hidden="true" />
               {selectedIds.length === entries.length ? "Tout désélectionner" : "Tout sélectionner"}
@@ -82,7 +93,7 @@ export function HistoryWorkspace({ activeEntry, entries, onOpen, onReview, onCle
               <button className="history-remove-selected" type="button" onClick={removeSelected} disabled={!selectedIds.length}>
                 <TrashIcon aria-hidden="true" /> Retirer{selectedIds.length ? ` (${selectedIds.length})` : ""}
               </button>
-              <button className="history-clear-all" type="button" onClick={() => setConfirmClear(true)}>Tout vider</button>
+              <button className="history-clear-all" type="button" onClick={() => setConfirmClear(true)}>{text.toutVider}</button>
             </div>
           </div>
         ) : null}
@@ -90,12 +101,12 @@ export function HistoryWorkspace({ activeEntry, entries, onOpen, onReview, onCle
           <div className="history-clear-confirmation" role="alert">
             <InfoCircledIcon aria-hidden="true" />
             <div>
-              <strong>Vider History sur cet appareil ?</strong>
-              <span>Les contenus Maxi Brain, PDF/ZIP, résumés, notes et sources restent intacts.</span>
+              <strong>{text.viderHistorySurCetAppareil}</strong>
+              <span>{text.lesContenusMaxiBrainPdf}</span>
             </div>
             <div>
-              <button type="button" onClick={() => setConfirmClear(false)}>Annuler</button>
-              <button className="danger-button" type="button" onClick={clearHistory}>Vider History</button>
+              <button type="button" onClick={() => setConfirmClear(false)}>{text.annuler}</button>
+              <button className="danger-button" type="button" onClick={clearHistory}>{text.viderHistory}</button>
             </div>
           </div>
         ) : null}
@@ -109,7 +120,7 @@ export function HistoryWorkspace({ activeEntry, entries, onOpen, onReview, onCle
             onRemove={(entryId) => onRemoveEntries([entryId])}
           />
         ) : (
-          <div className="history-empty"><ArchiveIcon width="26" height="26" aria-hidden="true" /><strong>Aucun export terminé</strong><span>La première entrée apparaîtra après la fin de Review.</span></div>
+          <div className="history-empty"><ArchiveIcon width="26" height="26" aria-hidden="true" /><strong>{text.aucunExportTermine}</strong><span>{text.laPremiereEntreeApparaitraApres}</span></div>
         )}
       </section>
     </div>

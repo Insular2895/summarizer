@@ -1,4 +1,4 @@
-import { ipAddress, next } from "@vercel/functions";
+import { ipAddress, next } from "./server/adapters/vercel.mjs";
 import { handleSiteLogin, loginPath } from "./server/site-login.mjs";
 import { hasSiteSession, siteAuthConfig } from "./server/site-session.mjs";
 

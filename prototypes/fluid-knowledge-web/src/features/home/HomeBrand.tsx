@@ -1,18 +1,24 @@
 import summarizLogo from "../../assets/summariz-logo.svg";
+import text from "./content/fr.json";
 
-export function HomeBrand({ onClick, current }) {
+interface HomeBrandProps {
+  onClick: () => void;
+  current: boolean;
+}
+
+export function HomeBrand({ onClick, current }: HomeBrandProps) {
   return (
     <button
       className="brand-lockup"
       type="button"
       onClick={onClick}
-      aria-label="Summariz, accueil"
+      aria-label={text.summarizAccueil}
       aria-current={current ? "page" : undefined}
     >
       <span className="brand-mark" aria-hidden="true">
         <img src={summarizLogo} alt="" draggable="false" />
       </span>
-      <span className="brand-copy"><strong>Summariz</strong></span>
+      <span className="brand-copy"><strong>{text.summariz}</strong></span>
     </button>
   );
 }

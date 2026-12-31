@@ -1,10 +1,21 @@
+import type { ApiKeyFlags, VisualMode } from "../session/session.types.ts";
 import { ExternalLinkIcon } from "@radix-ui/react-icons";
 import { CrossCircledIcon, ExclamationTriangleIcon, InfoCircledIcon, LockClosedIcon } from "@radix-ui/react-icons";
 import { useCallback, useEffect, useState } from "react";
 import { SiGooglegemini } from "react-icons/si";
 import { ApiKeyField } from "./ApiKeyField.tsx";
+import text from "./content/fr.json";
 
-export function ApiKeySettingsDialog({ reason, configured, onConfigured, videoAnalysisMode, onVideoAnalysisModeChange, onClose }) {
+interface ApiKeySettingsDialogProps {
+  reason: string;
+  configured: ApiKeyFlags;
+  onConfigured: (keys: ApiKeyFlags) => void;
+  videoAnalysisMode: VisualMode;
+  onVideoAnalysisModeChange: (mode: VisualMode) => void;
+  onClose: () => void;
+}
+
+export function ApiKeySettingsDialog({ reason, configured, onConfigured, videoAnalysisMode, onVideoAnalysisModeChange, onClose }: ApiKeySettingsDialogProps) {
   const [saveState, setSaveState] = useState({ status: "idle", message: "" });
   const [securityInfo, setSecurityInfo] = useState({ storage: "unknown", legacyEnvironment: false });
 
@@ -30,7 +41,7 @@ export function ApiKeySettingsDialog({ reason, configured, onConfigured, videoAn
       ? "Le quota Gemini courant est atteint. Colle une clé issue d'un autre projet Google : le job en pause reprendra automatiquement."
       : "Gemini est actif aujourd'hui. Le moteur Transcript est aussi compatible avec OpenAI (GPT) et Anthropic (Claude) ; ces choix apparaîtront ici lorsque leurs connecteurs Web seront activés.";
 
-  const syncKey = useCallback(async (name, value) => {
+  const syncKey = useCallback(async (name: keyof ApiKeyFlags, value: string | null) => {
     setSaveState({ status: "saving", message: "Synchronisation sécurisée…" });
     try {
       const response = await fetch("/api/settings/api-keys", {
@@ -82,31 +93,31 @@ export function ApiKeySettingsDialog({ reason, configured, onConfigured, videoAn
     <div className="dialog-backdrop" role="presentation" onClick={(event) => { if (event.currentTarget === event.target) onClose(); }}>
       <section className="detail-dialog api-key-dialog" role="dialog" aria-modal="true" aria-labelledby="api-key-title">
         <header>
-          <div><p className="eyebrow">Paramètres</p><h2 id="api-key-title">Clés API</h2><p className="dialog-intro">{intro}</p></div>
-          <button className="icon-button" type="button" onClick={onClose} aria-label="Fermer"><CrossCircledIcon width="23" height="23" /></button>
+          <div><p className="eyebrow">{text.parametres}</p><h2 id="api-key-title">{text.clesApi}</h2><p className="dialog-intro">{intro}</p></div>
+          <button className="icon-button" type="button" onClick={onClose} aria-label={text.fermer}><CrossCircledIcon width="23" height="23" /></button>
         </header>
 
         <div className="free-key-callout">
           <span className="provider-mark"><SiGooglegemini className="gemini-provider-logo" aria-hidden="true" /></span>
-          <div><strong>Gemini est le fournisseur actif</strong><p>Google fournit des clés gratuites via AI Studio, avec un quota propre à chaque projet.</p></div>
+          <div><strong>{text.geminiEstLeFournisseurActif}</strong><p>{text.googleFournitDesClesGratuites}</p></div>
           <a href="https://ai.google.dev/gemini-api/docs/api-key" target="_blank" rel="noreferrer">Créer une clé <ExternalLinkIcon aria-hidden="true" /></a>
         </div>
 
         <div className="api-key-form">
           <div className="video-analysis-setting">
-            <label htmlFor="video-analysis-mode">Analyse visuelle</label>
-            <select id="video-analysis-mode" value={videoAnalysisMode} onChange={(event) => onVideoAnalysisModeChange(event.target.value)}>
-              <option value="auto">Automatique</option>
-              <option value="always">Toujours activée</option>
-              <option value="off">Désactivée</option>
+            <label htmlFor="video-analysis-mode">{text.analyseVisuelle}</label>
+            <select id="video-analysis-mode" value={videoAnalysisMode} onChange={(event) => onVideoAnalysisModeChange(event.target.value as VisualMode)}>
+              <option value="auto">{text.automatique}</option>
+              <option value="always">{text.toujoursActivee}</option>
+              <option value="off">{text.desactivee}</option>
             </select>
-            <p>Utilise la clé Résumés d’un projet Gemini gratuit confirmé dans la configuration locale.</p>
+            <p>{text.utiliseLaCleResumesUn}</p>
           </div>
           {securityInfo.legacyEnvironment ? (
             <div className="legacy-key-warning" role="status">
               <ExclamationTriangleIcon aria-hidden="true" />
-              <div><strong>Ancienne clé détectée en clair</strong><p>Déplace-la dans le Trousseau macOS, puis retire-la automatiquement du fichier `.env`.</p></div>
-              <button type="button" onClick={() => void migrateLegacyKeys()} disabled={saveState.status === "saving"}>Sécuriser maintenant</button>
+              <div><strong>{text.ancienneCleDetecteeEnClair}</strong><p>{text.deplaceLaDansLeTrousseau}</p></div>
+              <button type="button" onClick={() => void migrateLegacyKeys()} disabled={saveState.status === "saving"}>{text.securiserMaintenant}</button>
             </div>
           ) : null}
           <ApiKeyField
@@ -136,7 +147,7 @@ export function ApiKeySettingsDialog({ reason, configured, onConfigured, videoAn
 
           <div className="two-key-advice">
             <InfoCircledIcon aria-hidden="true" />
-            <p><strong>Astuce quota :</strong> crée deux projets Google AI Studio distincts si tu veux séparer Résumés et Approfondissements. Deux clés du même projet partagent généralement le même quota.</p>
+            <p><strong>{text.astuceQuota}</strong> crée deux projets Google AI Studio distincts si tu veux séparer Résumés et Approfondissements. Deux clés du même projet partagent généralement le même quota.</p>
           </div>
           <div className="key-security-note"><LockClosedIcon aria-hidden="true" /><span>{securityInfo.storage === "macos-keychain" ? "Sur ce Mac, les clés sont chiffrées dans le Trousseau macOS." : "Les clés sont confiées au coffre de secrets du serveur."} Leur valeur n'est jamais renvoyée au navigateur, affichée dans les paramètres ou écrite dans les logs.</span></div>
 

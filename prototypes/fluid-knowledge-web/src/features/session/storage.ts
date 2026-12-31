@@ -1,6 +1,7 @@
+import type { HistoryEntry } from "./session.types.ts";
 import { HISTORY_LIMIT } from "../../app/config.ts";
 
-export function storageKeysFor(playlistId) {
+export function storageKeysFor(playlistId: string) {
   const legacy = playlistId === "playlist-32";
   return {
     decisions: legacy ? "fluid-knowledge-playlist-32-decisions" : `fluid-knowledge-${playlistId}-decisions`,
@@ -12,7 +13,7 @@ export function storageKeysFor(playlistId) {
   };
 }
 
-export function readStoredValue(key, fallback) {
+export function readStoredValue<T>(key: string, fallback: T): T {
   try {
     const value = window.localStorage.getItem(key);
     return value ? JSON.parse(value) : fallback;
@@ -21,7 +22,7 @@ export function readStoredValue(key, fallback) {
   }
 }
 
-export function saveStoredValue(key, value) {
+export function saveStoredValue(key: string, value: unknown) {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
@@ -29,7 +30,7 @@ export function saveStoredValue(key, value) {
   }
 }
 
-export function limitHistoryEntries(entries) {
+export function limitHistoryEntries(entries: HistoryEntry[]) {
   if (!Array.isArray(entries)) return [];
   const seen = new Set();
   return entries.filter((entry) => {
@@ -39,6 +40,6 @@ export function limitHistoryEntries(entries) {
   }).slice(0, HISTORY_LIMIT);
 }
 
-export function historyJobId(entry) {
+export function historyJobId(entry: Pick<HistoryEntry, "id" | "jobId">) {
   return entry.jobId || /^(job_[a-f0-9]{24})-\d+$/.exec(entry.id)?.[1];
 }

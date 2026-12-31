@@ -10,8 +10,8 @@ export interface ReviewPlaylist {
   jobStatus: string;
   videos: Video[];
   visualProcessing?: boolean;
-  currentBatch?: number;
-  totalBatches?: number;
+  currentBatch?: number | null;
+  totalBatches?: number | null;
 }
 
 /** Le glissement est piloté par l'application : la fiche ouverte partage la même décision. */
