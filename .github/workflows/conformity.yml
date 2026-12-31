@@ -12,8 +12,6 @@ jobs:
   conformity:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      SOURCE_TOKEN: ${{ secrets.SOCLE_READ_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,12 +22,14 @@ jobs:
           node-version: '22'
       - name: Accès au socle privé
         id: access
+        env:
+          SOURCE_TOKEN: ${{ secrets.SOCLE_READ_TOKEN }}
         run: |
           # La version vit dans sei.json : GitHub interdit à une mise à jour automatique de modifier un workflow.
           version=$(python3 -c 'import json, re; v = json.load(open("sei.json"))["socle"]; assert re.fullmatch(r"\d+\.\d+\.\d+", v), "version invalide dans sei.json"; print(v)')
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if [ -n "$SOURCE_TOKEN" ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"
-          else echo "::warning::SOCLE_READ_TOKEN absent : les règles du socle n'ont PAS été contrôlées ici"; fi
+          else echo "::error::SOCLE_READ_TOKEN absent : conformité non vérifiée"; exit 1; fi
       - if: steps.access.outputs.ready == 'yes'
         uses: actions/checkout@v4
         with:
@@ -43,6 +43,8 @@ jobs:
         run: |
           mv .socle-source "$RUNNER_TEMP/socle"
           python3 "$RUNNER_TEMP/socle/sei.py" check .
+      - name: Tests des dérogations sans jeton de lecture
+        run: python3 "$RUNNER_TEMP/socle/sei.py" proofs .
       - name: Contrôles et tests du projet
         # Un projet qui a déjà sa propre CI y installe ses outils ; ne pas la lancer deux fois.
         run: test ! -f Makefile || test -f .github/workflows/ci.yml || make ci
