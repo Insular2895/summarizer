@@ -53,6 +53,7 @@ Les interfaces web existent hors de main, jamais fusionnées. Pilote limité à 
 **Autorisations**
 
 - développer · Lucas, 2026-12-31 · Lucas, session Claude Code, 31 décembre 2026 : « oui » aux quatre points proposés · limite : écran Review seulement, rendu identique, commits locaux sur feat/R-0003-interface-review ; ni push, ni fusion, ni déploiement, ni Figma
+- développer · Lucas, 2026-12-31 · Lucas, session Claude Code, 31 décembre 2026 : « Oui fait ça », photo d'accueil conservée · limite : tous les écrans, rendu identique, photo de Yusufa Sey gardée ; push de la branche propre et PR en brouillon sur summarizer ; ni fusion, ni déploiement, ni Figma
 
 Validé par Lucas le 2026-12-31 : Lucas, session Claude Code, 31 décembre 2026 : « oui » aux quatre points proposés
 

@@ -15,7 +15,7 @@
     "test:ui": "playwright test",
     "test:data": "node --test tests/playlist-data.test.mjs",
     "test:sites": "node --test tests/sites-worker.test.mjs",
-    "test:secrets": "node --test tests/api-key-store-*.test.mjs tests/gemini-deep-dive-secret-boundary.test.mjs tests/local-request-guard.test.mjs"
+    "test:key-boundary": "node --test tests/api-key-store-*.test.mjs tests/gemini-deep-dive-secret-boundary.test.mjs tests/local-request-guard.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",

@@ -25,6 +25,15 @@
       "limit": "écran Review seulement, rendu identique, commits locaux sur feat/R-0003-interface-review ; ni push, ni fusion, ni déploiement, ni Figma",
       "terms": "6938-ef20-b411",
       "conditions": []
+    },
+    {
+      "scope": "develop",
+      "by": "Lucas",
+      "date": "2026-12-31",
+      "source": "Lucas, session Claude Code, 31 décembre 2026 : « Oui fait ça », photo d'accueil conservée",
+      "limit": "tous les écrans, rendu identique, photo de Yusufa Sey gardée ; push de la branche propre et PR en brouillon sur summarizer ; ni fusion, ni déploiement, ni Figma",
+      "terms": "6938-ef20-b411",
+      "conditions": []
     }
   ],
   "evidence": [
@@ -89,6 +98,12 @@
       "by": "codex",
       "change": "preuve : review",
       "digest": "7eed-f34b-9cd9"
+    },
+    {
+      "date": "2026-12-31",
+      "by": "Lucas",
+      "change": "autorisation : develop",
+      "digest": "4a2d-ffab-3325"
     }
   ],
   "approval": {
