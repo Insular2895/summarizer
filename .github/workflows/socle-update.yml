@@ -21,13 +21,13 @@ jobs:
     env:
       SOURCE_TOKEN: ${{ secrets.SOCLE_READ_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Vérifier l'accès au dépôt central
         id: access
         run: |
           if [ -n "$SOURCE_TOKEN" ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"; else echo "::notice::SOCLE_READ_TOKEN absent : mise à jour ignorée"; fi
       - if: steps.access.outputs.ready == 'yes'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Insular2895/software-engineering-intelligence
           token: ${{ secrets.SOCLE_READ_TOKEN }}
