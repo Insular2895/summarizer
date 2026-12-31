@@ -18,7 +18,6 @@ import {
   DotsHorizontalIcon,
   ExclamationTriangleIcon,
   ExternalLinkIcon,
-  FileIcon,
   FileTextIcon,
   GearIcon,
   InfoCircledIcon,
@@ -32,11 +31,9 @@ import {
   ReloadIcon,
   TrashIcon,
   UploadIcon,
-  VideoIcon,
 } from "@radix-ui/react-icons";
 import {
   animate,
-  motion,
   useMotionValue,
   useReducedMotion,
   useTransform,
@@ -53,7 +50,10 @@ import examplePlaylist from "./generated/playlist32.example.json";
 import { ExportWorkflowAnimation, ExportWorkflowPreview } from "./ExportWorkflowAnimation.jsx";
 import { getRemoteAnalysis, launchRemoteAnalysis } from "./remote-analysis.js";
 import { remarkReadingSummary } from "./reading-summary.mjs";
-import { extractSubcategories } from "./summary-card.mjs";
+import { VideoThumbnail } from "./components/video/VideoThumbnail.tsx";
+import { REVIEW_LAYOUT_VARIANT } from "./features/review/layoutVariant.ts";
+import { ReviewHeading } from "./features/review/ReviewHeading.tsx";
+import { ReviewWorkspace } from "./features/review/ReviewWorkspace.tsx";
 import { RemoteMaxiBrainAction } from "./RemoteMaxiBrainAction.jsx";
 
 const REMOTE_ANALYSIS = import.meta.env.VITE_TRANSCRIPT_REMOTE_ANALYSIS === "1";
@@ -77,12 +77,6 @@ const navigation = [
   { id: "review", label: "Review", icon: CardStackIcon },
   { id: "history", label: "History", icon: ClockIcon },
 ];
-
-// The legacy query flag exposes the earlier Review layout with the same session.
-const REVIEW_LAYOUT_VARIANT = typeof window !== "undefined"
-  && new URLSearchParams(window.location.search).get("reviewLayout") === "legacy"
-  ? "legacy"
-  : "integrated-card";
 
 const HISTORY_STORAGE_KEY = "fluid-knowledge-history";
 const HISTORY_LIMIT = 30;
@@ -211,17 +205,6 @@ function renderEvidenceImage(video, { src, alt }) {
   const url = frame ? frameUrl(video, frame.filename) : null;
   if (url) return <img className="video-evidence-frame" src={url} alt={alt || frame.caption} loading="lazy" />;
   return video.visual || !src ? null : <img src={src} alt={alt || ""} loading="lazy" />;
-}
-
-function visualStatus(visual) {
-  if (visual?.status === "complete") {
-    return visual.coverage === "full" ? "Analyse visuelle complète" : "Passages analysés";
-  }
-  if (visual?.status === "partial") return "Analyse visuelle partielle";
-  if (visual?.status === "quota") return "Résumé texte · quota vidéo";
-  if (visual?.status === "unavailable") return "Résumé texte · visuel indisponible";
-  if (visual?.status === "free_project_unconfirmed") return "Résumé texte · projet gratuit à confirmer";
-  return "";
 }
 
 function downloadBlob(blob, filename) {
@@ -1310,22 +1293,19 @@ export function App() {
             />
           ) : (
             <ReviewWorkspace
-              activeVideo={activeVideo}
-              videoIndex={videoIndex}
-              activeDecision={decisions[videoIndex]}
-              hasSavedNote={Boolean(notes[activeVideo.id]?.trim())}
-              hasSavedDeepDive={Boolean(deepDives[activeVideo.id]?.length)}
-              totalVideos={totalVideos}
+              video={activeVideo}
               playlist={playlist}
+              position={videoIndex + 1}
+              totalVideos={totalVideos}
               progressPercent={progressPercent}
-              x={x}
-              rotate={rotate}
-              scale={scale}
-              keepTintOpacity={keepTintOpacity}
-              discardTintOpacity={discardTintOpacity}
-              reducedMotion={reducedMotion}
+              memory={{
+                activeDecision: decisions[videoIndex],
+                hasSavedNote: Boolean(notes[activeVideo.id]?.trim()),
+                hasSavedDeepDive: Boolean(deepDives[activeVideo.id]?.length),
+              }}
+              cardMotion={{ x, rotate, scale, keepTintOpacity, discardTintOpacity, reducedMotion }}
               isDeciding={isDeciding || !sessionHydrated}
-              lastDecision={lastDecision}
+              canUndo={Boolean(lastDecision)}
               onDragEnd={handleDragEnd}
               onDecide={decide}
               onUndo={undo}
@@ -1460,212 +1440,6 @@ export function App() {
   );
 }
 
-function ReviewHeading({ playlist, position, totalVideos, progressPercent }) {
-  const legacy = REVIEW_LAYOUT_VARIANT === "legacy";
-  let status = playlist.jobStatus === "completed" ? null : playlist.sourceLabel;
-  if (playlist.jobStatus === "queued" || playlist.jobStatus === "running") {
-    status = playlist.visualProcessing ? "Analyse visuelle en cours" : "Analyse en cours";
-    const readyCount = playlist.videos.length;
-    if (readyCount) {
-      const readyLabel = readyCount === 1 ? "Première fiche prête" : `${readyCount} fiches prêtes`;
-      status = `${readyLabel} · ${status}`;
-    }
-    if (playlist.currentBatch && playlist.totalBatches > 1) {
-      status += ` · Lot ${playlist.currentBatch}/${playlist.totalBatches}`;
-    }
-  } else if (playlist.jobStatus === "paused_quota") {
-    status = "Analyse en pause · quota API";
-  }
-
-  return (
-    <header className={legacy ? "page-heading" : "page-heading review-heading"}>
-      <div>
-        {legacy ? <p className="eyebrow">{playlist.sourceLabel} · {playlist.title}</p> : null}
-        <h1>{legacy ? "Review" : playlist.name}</h1>
-        {legacy || status ? <p role="status">{legacy ? "Examine chaque vidéo dès qu’elle est prête." : status}</p> : null}
-      </div>
-      {position ? <div className="page-progress"><span>{position} sur {totalVideos}</span><strong>{progressPercent}%</strong></div> : null}
-    </header>
-  );
-}
-
-function ReviewWorkspace({
-  activeVideo,
-  videoIndex,
-  activeDecision,
-  hasSavedNote,
-  hasSavedDeepDive,
-  totalVideos,
-  playlist,
-  progressPercent,
-  x,
-  rotate,
-  scale,
-  keepTintOpacity,
-  discardTintOpacity,
-  reducedMotion,
-  isDeciding,
-  lastDecision,
-  onDragEnd,
-  onDecide,
-  onUndo,
-  onOpenDetail,
-}) {
-  const blockThumbnailOpen = useRef(false);
-  const legacy = REVIEW_LAYOUT_VARIANT === "legacy";
-  const subcategories = useMemo(() => extractSubcategories(activeVideo.fullSummary), [activeVideo.fullSummary]);
-  const sourceLine = (
-    <div className="source-line">
-      {activeVideo.local ? <VideoIcon aria-hidden="true" /> : <SiYoutube className="source-logo" aria-hidden="true" />}
-      <span>{activeVideo.source}</span>
-      <VideoAnalysisStatus visual={activeVideo.visual} />
-    </div>
-  );
-  const sourceActions = Array.isArray(activeVideo.actions)
-    ? activeVideo.actions.filter((action) => typeof action === "string" && action.trim())
-    : [];
-  const contextPanel = (
-    <aside className="context-panel" aria-label="Contexte de la vidéo">
-      <section>
-        <div className="panel-heading"><BookmarkIcon aria-hidden="true" /><h3>À retenir</h3></div>
-        <ul>{activeVideo.points.map((point, index) => <li key={index}>{point}</li>)}</ul>
-      </section>
-      <section className="source-actions-panel">
-        <div className="panel-heading"><LightningBoltIcon aria-hidden="true" /><h3>Actions possibles</h3></div>
-        {sourceActions.length ? (
-          <ul className="source-action-list">{sourceActions.map((action, index) => <li key={index}>{action}</li>)}</ul>
-        ) : (
-          <p className="empty-source-actions">Aucune action explicite dans cette fiche.</p>
-        )}
-      </section>
-    </aside>
-  );
-
-  const handleCardDragEnd = (event, info) => {
-    onDragEnd(event, info);
-    window.setTimeout(() => {
-      blockThumbnailOpen.current = false;
-    }, 0);
-  };
-
-  const openDetailFromThumbnail = () => {
-    if (!blockThumbnailOpen.current) onOpenDetail();
-  };
-
-  const openDetailFromCard = (event) => {
-    if (blockThumbnailOpen.current || event.target.closest("button, a")) return;
-    onOpenDetail();
-  };
-
-  const decideFromButton = (decision) => {
-    void onDecide(decision);
-  };
-
-  return (
-    <div className="review-page" data-testid="review-page" data-review-layout={REVIEW_LAYOUT_VARIANT}>
-      <ReviewHeading playlist={playlist} position={videoIndex + 1} totalVideos={totalVideos} progressPercent={progressPercent} />
-
-      <div className="review-layout">
-        <section className="review-column" aria-label="Vidéo à examiner">
-          <div className="desktop-card-deck">
-            <article className="desktop-review-card next-card" aria-hidden="true" />
-            <motion.article
-              key={activeVideo.id}
-              className="desktop-review-card active-card"
-              data-testid="active-review-card"
-              drag={isDeciding ? false : "x"}
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.42}
-              dragMomentum={false}
-              onDragStart={() => {
-                blockThumbnailOpen.current = true;
-              }}
-              onDragEnd={handleCardDragEnd}
-              onClick={openDetailFromCard}
-              style={{ x, rotate: reducedMotion ? 0 : rotate, scale }}
-              initial={reducedMotion ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: reducedMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
-              whileTap={reducedMotion ? undefined : { scale: 0.994 }}
-              aria-label={`${activeVideo.title}. Glisser à droite pour garder, à gauche pour écarter.`}
-            >
-              {legacy ? null : <div className="mobile-review-source">{sourceLine}</div>}
-              <VideoThumbnail video={activeVideo} onOpen={openDetailFromThumbnail} showDuration={false} />
-              <div className="card-copy">
-                <div
-                  className="card-reading"
-                  role={legacy ? undefined : "region"}
-                  aria-label={legacy ? undefined : "Résumé, points clés et actions"}
-                  tabIndex={legacy ? undefined : 0}
-                >
-                  {sourceLine}
-                  {activeDecision || hasSavedNote || hasSavedDeepDive ? (
-                    <div className="review-memory" aria-label="Mémoire sauvegardée pour cette vidéo">
-                      {activeDecision === "keep" ? <span data-kind="keep"><CheckCircledIcon aria-hidden="true" /> Gardée</span> : null}
-                      {activeDecision === "discard" ? <span data-kind="discard"><CrossCircledIcon aria-hidden="true" /> Écartée</span> : null}
-                      {hasSavedNote ? <span><FileTextIcon aria-hidden="true" /> Note enregistrée</span> : null}
-                      {hasSavedDeepDive ? <span><SiGooglegemini aria-hidden="true" /> IA enregistrée</span> : null}
-                    </div>
-                  ) : null}
-                  <h2>{activeVideo.title}</h2>
-                  {subcategories.length ? (
-                    <div className="card-subcategories">
-                      <span className="sr-only">Sous-catégories de la fiche </span>
-                      {subcategories.join(" · ")}
-                    </div>
-                  ) : null}
-                  <p>{activeVideo.summary}</p>
-                  {legacy ? null : contextPanel}
-                </div>
-                <button className="detail-link" type="button" onClick={onOpenDetail}>
-                  Ouvrir la fiche
-                  <ChevronRightIcon width="19" height="19" aria-hidden="true" />
-                </button>
-              </div>
-              <motion.div
-                className="card-swipe-layer discard-swipe-layer"
-                data-testid="discard-swipe-layer"
-                style={{ opacity: discardTintOpacity }}
-                aria-hidden="true"
-              />
-              <motion.div
-                className="card-swipe-layer keep-swipe-layer"
-                data-testid="keep-swipe-layer"
-                style={{ opacity: keepTintOpacity }}
-                aria-hidden="true"
-              />
-            </motion.article>
-          </div>
-
-          <div className="decision-row" aria-label="Décider pour cette vidéo">
-            <button
-              className="decision-button discard-button"
-              type="button"
-              onClick={() => decideFromButton("discard")}
-              disabled={isDeciding}
-            >
-              Écarter
-            </button>
-            <button className="undo-button" type="button" onClick={onUndo} disabled={!lastDecision || isDeciding}>
-              <ReloadIcon aria-hidden="true" /> Annuler
-            </button>
-            <button
-              className="decision-button keep-button"
-              type="button"
-              onClick={() => decideFromButton("keep")}
-              disabled={isDeciding}
-            >
-              Garder
-            </button>
-          </div>
-        </section>
-
-        {legacy ? contextPanel : null}
-      </div>
-    </div>
-  );
-}
-
 function HomeBrand({ onClick, current }) {
   return (
     <button
@@ -1681,11 +1455,6 @@ function HomeBrand({ onClick, current }) {
       <span className="brand-copy"><strong>Summariz</strong></span>
     </button>
   );
-}
-
-function VideoAnalysisStatus({ visual }) {
-  const label = visualStatus(visual);
-  return label ? <span className="visual-analysis-status" title={visual.reason}>{label}</span> : null;
 }
 
 function HomeWorkspace({
@@ -1985,55 +1754,6 @@ function FinalizedWorkspace({ onHistory, onHome, maxiBrainAction }) {
       </section>
       {maxiBrainAction ? <div className="archived-export">{maxiBrainAction}</div> : null}
     </div>
-  );
-}
-
-function VideoThumbnail({ video, onOpen, showDuration = true }) {
-  const thumbnailKey = `${video.id}:${video.thumbnail ?? ""}`;
-  const [thumbnailState, setThumbnailState] = useState({ key: "", source: null, failed: false });
-  const currentThumbnailState = thumbnailState.key === thumbnailKey
-    ? thumbnailState
-    : { source: video.thumbnail, failed: false };
-
-  const content = (
-    <div className="thumbnail-wrap">
-      {currentThumbnailState.source && !currentThumbnailState.failed ? (
-        <img
-          className="thumbnail-main"
-          src={currentThumbnailState.source}
-          alt={video.local ? `Capture de ${video.title}` : `Miniature YouTube de ${video.title}`}
-          draggable="false"
-          onError={() => {
-            const fallback = currentThumbnailState.source?.replace(/\/maxresdefault\.jpg$/i, "/hqdefault.jpg");
-            if (fallback && fallback !== currentThumbnailState.source) {
-              setThumbnailState({ key: thumbnailKey, source: fallback, failed: false });
-            } else {
-              setThumbnailState({ key: thumbnailKey, source: null, failed: true });
-            }
-          }}
-        />
-      ) : (
-        <div className="thumbnail-unavailable" role="img" aria-label={video.local ? "Capture vidéo indisponible" : "Miniature YouTube indisponible"}>
-          <VideoIcon width="30" height="30" aria-hidden="true" />
-          <span>Miniature indisponible</span>
-        </div>
-      )}
-      {showDuration && video.duration ? <span className="duration">{video.duration}</span> : null}
-    </div>
-  );
-
-  if (!onOpen) return content;
-
-  return (
-    <button
-      className="thumbnail-button"
-      type="button"
-      onClick={onOpen}
-      aria-label={`Ouvrir la fiche de ${video.title}`}
-      title="Ouvrir la fiche"
-    >
-      {content}
-    </button>
   );
 }
 

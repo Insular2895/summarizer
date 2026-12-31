@@ -1,0 +1,17 @@
+{
+  "openDetail": "Ouvrir la fiche",
+  "openDetailOf": "Ouvrir la fiche de",
+  "captureOf": "Capture de",
+  "thumbnailOf": "Miniature YouTube de",
+  "captureUnavailable": "Capture vidéo indisponible",
+  "youtubeUnavailable": "Miniature YouTube indisponible",
+  "unavailable": "Miniature indisponible",
+  "analysis": {
+    "complete": "Analyse visuelle complète",
+    "passages": "Passages analysés",
+    "partial": "Analyse visuelle partielle",
+    "quota": "Résumé texte · quota vidéo",
+    "unavailable": "Résumé texte · visuel indisponible",
+    "unconfirmed": "Résumé texte · projet gratuit à confirmer"
+  }
+}

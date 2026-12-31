@@ -1,0 +1,37 @@
+{
+  "legacyTitle": "Review",
+  "legacyIntro": "Examine chaque vidéo dès qu’elle est prête.",
+  "column": "Vidéo à examiner",
+  "status": {
+    "pausedQuota": "Analyse en pause · quota API",
+    "visual": "Analyse visuelle en cours",
+    "running": "Analyse en cours",
+    "firstReady": "Première fiche prête",
+    "ready": "fiches prêtes",
+    "batch": "Lot"
+  },
+  "positionSeparator": "sur",
+  "swipeHint": "Glisser à droite pour garder, à gauche pour écarter.",
+  "reading": "Résumé, points clés et actions",
+  "subcategories": "Sous-catégories de la fiche",
+  "openDetail": "Ouvrir la fiche",
+  "context": {
+    "label": "Contexte de la vidéo",
+    "keyPoints": "À retenir",
+    "actions": "Actions possibles",
+    "noAction": "Aucune action explicite dans cette fiche."
+  },
+  "memory": {
+    "label": "Mémoire sauvegardée pour cette vidéo",
+    "kept": "Gardée",
+    "discarded": "Écartée",
+    "note": "Note enregistrée",
+    "deepDive": "IA enregistrée"
+  },
+  "decision": {
+    "label": "Décider pour cette vidéo",
+    "discard": "Écarter",
+    "undo": "Annuler",
+    "keep": "Garder"
+  }
+}
