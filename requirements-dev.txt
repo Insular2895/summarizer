@@ -17,13 +17,15 @@ black==26.12.0
     # via -r requirements-dev.in
 boolean-py==5.0
     # via license-expression
-cachecontrol==0.15.0
-    # via pip-audit
+cachecontrol[filecache]==0.15.0
+    # via
+    #   cachecontrol
+    #   pip-audit
 certifi==2026.11.20
     # via
     #   -r requirements.txt
     #   requests
-cffi==2.1.1 ; platform_python_implementation != 'PyPy'
+cffi==2.1.1 ; platform_python_implementation != "PyPy"
     # via
     #   -r requirements.txt
     #   cryptography
@@ -33,12 +35,7 @@ charset-normalizer==3.5.3
     #   requests
 click==8.5.1
     # via black
-colorama==0.4.6 ; sys_platform == 'win32'
-    # via
-    #   -r requirements.txt
-    #   pytest
-    #   typer
-coverage==7.18.0
+coverage[toml]==7.18.0
     # via pytest-cov
 cryptography==51.0.1
     # via
@@ -56,17 +53,17 @@ distro==1.9.0
     #   google-genai
 filelock==4.7.0
     # via cachecontrol
-google-auth==2.63.7
+google-auth[requests]==2.63.7
     # via
     #   -r requirements.txt
     #   google-genai
 google-genai==3.12.0
     # via -r requirements.txt
-h11==0.16.0 ; sys_platform != 'emscripten'
+h11==0.16.0 ; sys_platform != "emscripten"
     # via
     #   -r requirements.txt
     #   httpcore2
-httpcore2==2.18.2 ; sys_platform != 'emscripten'
+httpcore2==2.18.2 ; sys_platform != "emscripten"
     # via
     #   -r requirements.txt
     #   httpx2
@@ -74,10 +71,6 @@ httpx2==2.18.2
     # via
     #   -r requirements.txt
     #   google-genai
-httpx2-jsfetch==1.0 ; python_full_version >= '3.12' and sys_platform == 'emscripten'
-    # via
-    #   -r requirements.txt
-    #   httpx2
 idna==3.22
     # via
     #   -r requirements.txt
@@ -86,7 +79,7 @@ idna==3.22
     #   requests
 iniconfig==2.3.1
     # via pytest
-librt==0.17.0 ; platform_python_implementation != 'PyPy'
+librt==0.17.0
     # via mypy
 license-expression==30.4.4
     # via cyclonedx-python-lib
@@ -119,8 +112,6 @@ pathspec==1.1.1
     # via
     #   black
     #   mypy
-pip==26.3.1
-    # via pip-api
 pip-api==0.0.35
     # via pip-audit
 pip-audit==2.10.1
@@ -145,7 +136,7 @@ pyasn1-modules==0.4.2
     # via
     #   -r requirements.txt
     #   google-auth
-pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
+pycparser==3.12 ; implementation_name != "PyPy" and platform_python_implementation != "PyPy"
     # via
     #   -r requirements.txt
     #   cffi
@@ -223,22 +214,19 @@ tomli==2.5.0
     # via pip-audit
 tomli-w==1.2.0
     # via pip-audit
-truststore==0.10.5 ; sys_platform != 'emscripten'
+truststore==0.10.5 ; sys_platform != "emscripten"
     # via
     #   -r requirements.txt
     #   httpcore2
     #   httpx2
 typer==0.29.5
     # via -r requirements.txt
-types-pyyaml==6.0.12.20261223
+types-pyyaml==6.0.12.20261226
     # via -r requirements-dev.in
 typing-extensions==4.16.0
     # via
     #   -r requirements.txt
-    #   anyio
-    #   cyclonedx-python-lib
     #   google-genai
-    #   httpx2
     #   mypy
     #   pydantic
     #   pydantic-core
