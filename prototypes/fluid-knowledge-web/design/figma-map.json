@@ -1,0 +1,327 @@
+{
+  "schema_version": "1.0",
+  "status": "draft_to_validate",
+  "screen": "review",
+  "note": "Correspondance prévue. Rien n'existe encore dans Figma : aucun identifiant de nœud, aucune synchronisation.",
+  "source": {
+    "repository": "https://github.com/Insular2895/summarizer",
+    "root": "prototypes/fluid-knowledge-web",
+    "branch": "feat/R-0003-interface-review",
+    "version": "commit qui contient ce fichier"
+  },
+  "figma": {
+    "file_key": null
+  },
+  "authority": {
+    "structure": "shared-with-review",
+    "visual_tokens": "shared-with-review",
+    "copy": "code",
+    "behaviour": "code"
+  },
+  "preserve": [
+    "routes",
+    "données",
+    "états",
+    "gestes et clavier",
+    "accessibilité",
+    "animations"
+  ],
+  "capture": {
+    "fixture": "src/generated/playlist32.example.json",
+    "sizes": [
+      "1440x900",
+      "390x844"
+    ],
+    "url": "/",
+    "command": "TRANSCRIPT_PUBLIC_FIXTURE=1 TRANSCRIPT_YOUTUBE_JOB_MOCK=1 GEMINI_DEEP_DIVE_MOCK=1 TRANSCRIPT_STORE_BACKEND=memory npm run dev",
+    "never_capture": [
+      "Accueil : photo d'une personne réelle",
+      "playlist32.json produit avec de vrais résumés"
+    ]
+  },
+  "components": [
+    {
+      "logical_id": "review.workspace",
+      "instance_id": "review.workspace#1",
+      "parent": null,
+      "code": {
+        "path": "src/features/review/ReviewWorkspace.tsx",
+        "export": "ReviewWorkspace",
+        "selector": ".review-page"
+      },
+      "variants": [
+        "integrated-card",
+        "legacy"
+      ],
+      "states": [
+        "ordinateur",
+        "tablette",
+        "mobile"
+      ],
+      "tokens": [],
+      "motion": null,
+      "origin": "PROJECT",
+      "figma": {
+        "node_id": null,
+        "component_name": null
+      },
+      "last_verified": null
+    },
+    {
+      "logical_id": "review.heading",
+      "instance_id": "review.heading#1",
+      "parent": "review.workspace",
+      "code": {
+        "path": "src/features/review/ReviewHeading.tsx",
+        "export": "ReviewHeading",
+        "selector": ".page-heading",
+        "selector_by_variant": {
+          "integrated-card": ".review-heading",
+          "legacy": ".page-heading"
+        }
+      },
+      "variants": [
+        "avec progression",
+        "sans progression"
+      ],
+      "states": [
+        "terminé",
+        "en file",
+        "en cours",
+        "pause quota"
+      ],
+      "tokens": [
+        "--review-progress-ink",
+        "--blue"
+      ],
+      "motion": null,
+      "origin": "PROJECT",
+      "figma": {
+        "node_id": null,
+        "component_name": null
+      },
+      "last_verified": null
+    },
+    {
+      "logical_id": "review.card",
+      "instance_id": "review.card#1",
+      "parent": "review.workspace",
+      "code": {
+        "path": "src/features/review/ReviewCard.tsx",
+        "export": "ReviewCard",
+        "selector": ".active-card"
+      },
+      "variants": [
+        "ordinateur",
+        "mobile"
+      ],
+      "states": [
+        "repos",
+        "glisse garder",
+        "glisse écarter",
+        "focus"
+      ],
+      "tokens": [
+        "--review-card-canvas",
+        "--review-keep-tint",
+        "--review-discard-tint",
+        "--radius-window"
+      ],
+      "motion": {
+        "source": "code",
+        "library": "motion",
+        "gesture": "glissement horizontal, rotation limitée à 7°",
+        "reduced_motion": "rotation, entrée et appui supprimés ; le glissement et la sortie horizontale de 120 ms restent",
+        "property_owners": [
+          {
+            "property": "x",
+            "owner": "geste et App.jsx"
+          },
+          {
+            "property": "rotate, scale, teintes",
+            "owner": "App.jsx, dérivées de x"
+          },
+          {
+            "property": "opacity, y",
+            "owner": "ReviewCard.tsx, entrée"
+          }
+        ]
+      },
+      "origin": "PROJECT",
+      "figma": {
+        "node_id": null,
+        "component_name": null
+      },
+      "last_verified": null
+    },
+    {
+      "logical_id": "review.card.thumbnail",
+      "instance_id": "review.card.thumbnail#1",
+      "parent": "review.card",
+      "code": {
+        "path": "src/components/video/VideoThumbnail.tsx",
+        "export": "VideoThumbnail",
+        "selector": ".thumbnail-button"
+      },
+      "variants": [
+        "YouTube",
+        "locale"
+      ],
+      "states": [
+        "disponible",
+        "image de secours",
+        "indisponible"
+      ],
+      "tokens": [
+        "--review-media-soft-canvas",
+        "--review-media-soft-ink"
+      ],
+      "motion": null,
+      "origin": "PROJECT",
+      "figma": {
+        "node_id": null,
+        "component_name": null
+      },
+      "last_verified": null
+    },
+    {
+      "logical_id": "review.card.memory",
+      "instance_id": "review.card.memory#1",
+      "parent": "review.card",
+      "code": {
+        "path": "src/features/review/ReviewMemory.tsx",
+        "export": "ReviewMemory",
+        "selector": ".review-memory"
+      },
+      "variants": [
+        "gardée",
+        "écartée",
+        "note",
+        "IA"
+      ],
+      "states": [
+        "absente",
+        "présente"
+      ],
+      "tokens": [
+        "--review-memory-canvas",
+        "--review-memory-keep-ink",
+        "--review-memory-discard-ink"
+      ],
+      "motion": null,
+      "origin": "PROJECT",
+      "figma": {
+        "node_id": null,
+        "component_name": null
+      },
+      "last_verified": null
+    },
+    {
+      "logical_id": "review.card.context",
+      "instance_id": "review.card.context#1",
+      "parent": "review.card",
+      "code": {
+        "path": "src/features/review/ReviewContextPanel.tsx",
+        "export": "ReviewContextPanel",
+        "selector": ".context-panel"
+      },
+      "variants": [
+        "dans la carte",
+        "colonne latérale (legacy)"
+      ],
+      "states": [
+        "avec actions",
+        "sans action"
+      ],
+      "tokens": [
+        "--review-body-ink",
+        "--review-panel-title-ink"
+      ],
+      "motion": null,
+      "origin": "PROJECT",
+      "figma": {
+        "node_id": null,
+        "component_name": null
+      },
+      "last_verified": null,
+      "parent_by_variant": {
+        "dans la carte": "review.card",
+        "colonne latérale (legacy)": "review.workspace"
+      }
+    },
+    {
+      "logical_id": "review.decisions",
+      "instance_id": "review.decisions#1",
+      "parent": "review.workspace",
+      "code": {
+        "path": "src/features/review/ReviewDecisionBar.tsx",
+        "export": "ReviewDecisionBar",
+        "selector": ".decision-row"
+      },
+      "variants": [
+        "écarter",
+        "annuler",
+        "garder"
+      ],
+      "states": [
+        "repos",
+        "survol",
+        "appui",
+        "désactivé"
+      ],
+      "tokens": [
+        "--glass-control",
+        "--glass-selection",
+        "--review-decision-ink"
+      ],
+      "motion": {
+        "source": "code",
+        "library": "CSS",
+        "gesture": "survol et appui",
+        "reduced_motion": "transitions coupées",
+        "property_owners": [
+          {
+            "property": "transform, filter, box-shadow, background",
+            "owner": "src/styles/review.css"
+          }
+        ]
+      },
+      "origin": "PROJECT",
+      "figma": {
+        "node_id": null,
+        "component_name": null
+      },
+      "last_verified": null
+    }
+  ],
+  "rights": [
+    {
+      "asset": "icônes Radix",
+      "use": "@radix-ui/react-icons",
+      "license": "MIT"
+    },
+    {
+      "asset": "logo YouTube et logo Gemini",
+      "use": "react-icons/si",
+      "license": "dessin sous CC0, marques déposées de Google"
+    },
+    {
+      "asset": "police Geist",
+      "use": "@fontsource-variable/geist",
+      "license": "OFL-1.1"
+    },
+    {
+      "asset": "logo Summariz et rubans de fond",
+      "use": "src/assets",
+      "license": "fournis par le projet, origine des rubans à confirmer"
+    }
+  ],
+  "transfer": {
+    "method": "figma-mcp",
+    "status": "non vérifié",
+    "planned_tool": "generate_figma_design",
+    "fallback": "capture d'écran ou reprise manuelle",
+    "source_export": null,
+    "export_tool_version": null
+  }
+}

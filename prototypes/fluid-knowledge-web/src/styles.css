@@ -1,0 +1,5 @@
+/* L'ordre des imports fixe la cascade : ne pas le changer. */
+@import "./tokens/tokens.css";
+@import "./styles/base.css";
+@import "./styles/review.css";
+@import "./styles/screens.css";

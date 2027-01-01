@@ -1,0 +1,15 @@
+{
+  "telecharger": "Télécharger",
+  "voirLeRecu": "Voir le reçu",
+  "retour": "Retour",
+  "reessayer": "Réessayer",
+  "motionExportWorkflow": "Motion · Export workflow",
+  "assemblerUneConnaissanceEnDocument": "Assembler une connaissance en document",
+  "previsualisationIndependanteAucuneActionIci": "Prévisualisation indépendante : aucune action ici ne lance un export réel.",
+  "boucle": "Boucle 7 s",
+  "exportRapide": "Export rapide",
+  "exportLent": "Export lent",
+  "echec": "Échec",
+  "markdown": "Markdown",
+  "controlesDePrevisualisation": "Contrôles de prévisualisation"
+}

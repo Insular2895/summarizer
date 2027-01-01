@@ -8,6 +8,10 @@ Résumer un document ou une vidéo en gardant la preuve de chaque information.
 - Une dépense réservée avant l'appel
 - Les fichiers personnels restent sur l'ordinateur
 
+## À faire maintenant
+
+- **R-0003** Interface de Transcript · validé · autorisé : développer
+
 ## Questions pour Lucas
 
 - **Q-0002** Usage local, en ligne, ou les deux ? · ouvert
@@ -21,7 +25,6 @@ Résumer un document ou une vidéo en gardant la preuve de chaque information.
 ## Propositions, pas encore validées
 
 - **R-0002** Essai sur un vrai PDF et une vraie vidéo · proposé, pas validé
-- **R-0003** Interface de Transcript · proposé, pas validé
 
 ## Risques et hypothèses
 

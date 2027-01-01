@@ -1,0 +1,22 @@
+{
+  "collerLaCleApi": "Coller la clé API",
+  "parametres": "Paramètres",
+  "clesApi": "Clés API",
+  "geminiEstLeFournisseurActif": "Gemini est le fournisseur actif",
+  "googleFournitDesClesGratuites": "Google fournit des clés gratuites via AI Studio, avec un quota propre à chaque projet.",
+  "analyseVisuelle": "Analyse visuelle",
+  "automatique": "Automatique",
+  "toujoursActivee": "Toujours activée",
+  "desactivee": "Désactivée",
+  "utiliseLaCleResumesUn": "Utilise la clé Résumés d’un projet Gemini gratuit confirmé dans la configuration locale.",
+  "ancienneCleDetecteeEnClair": "Ancienne clé détectée en clair",
+  "deplaceLaDansLeTrousseau": "Déplace-la dans le Trousseau macOS, puis retire-la automatiquement du fichier `.env`.",
+  "securiserMaintenant": "Sécuriser maintenant",
+  "astuceQuota": "Astuce quota :",
+  "fermer": "Fermer",
+  "usageMaximalAtteint": "Usage maximal atteint",
+  "quotaGeminiAtteint": "Quota Gemini atteint",
+  "leTraitementDesNouvellesVideos": "Le traitement des nouvelles vidéos est mis en pause, mais les cartes, notes et réponses IA déjà enregistrées restent lisibles. Le job réessaiera automatiquement, ou reprendra dès qu'une clé de secours est enregistrée.",
+  "continuerLire": "Continuer à lire",
+  "ajouterUneCleDeSecours": "Ajouter une clé de secours"
+}

@@ -1,0 +1,348 @@
+.export-workflow-card {
+  position: relative;
+  display: grid;
+  width: min(100%, 440px);
+  min-height: 520px;
+  grid-template-rows: 292px 112px 24px auto;
+  overflow: hidden;
+  padding: 22px 28px 24px;
+  border: var(--export-workflow-card-border);
+  border-radius: var(--radius-window);
+  background: var(--export-workflow-card-fill);
+  box-shadow: var(--export-workflow-card-shadow);
+  isolation: isolate;
+}
+
+.export-workflow-card::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--export-workflow-card-fill-2);
+  content: "";
+  pointer-events: none;
+}
+
+.export-workflow-scene {
+  position: relative;
+  display: grid;
+  min-height: 292px;
+  place-items: center;
+  perspective: 900px;
+}
+
+.export-workflow-halo {
+  position: absolute;
+  width: 250px;
+  height: 190px;
+  border-radius: 50%;
+  background: var(--export-workflow-halo-fill);
+  filter: blur(12px);
+}
+
+.export-workflow-scene.is-success .export-workflow-halo,
+.export-workflow-scene.is-error .export-workflow-halo,
+.export-workflow-scene.is-cancelled .export-workflow-halo {
+  display: none;
+}
+
+.export-document-object {
+  position: absolute;
+  z-index: 4;
+  width: 190px;
+  height: 224px;
+  transform-origin: 50% 80%;
+}
+
+.export-document-object > svg,
+.export-knowledge-card > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.export-knowledge-card {
+  position: absolute;
+  z-index: 2;
+  width: 116px;
+  height: 76px;
+  filter: var(--export-knowledge-card-filter);
+  transform-origin: 50% 100%;
+}
+
+.export-knowledge-card.card-2 {
+  z-index: 3;
+}
+
+.export-success-object,
+.export-failure-object {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  width: 132px;
+  height: 132px;
+  place-items: center;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: var(--export-success-object-ink);
+  box-shadow: none;
+}
+
+.export-success-object svg {
+  position: relative;
+  z-index: 1;
+  filter: none;
+}
+
+.export-failure-object {
+  color: var(--export-failure-object-ink);
+}
+
+.export-failure-object svg {
+  filter: none;
+}
+
+.export-workflow-copy {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  text-align: center;
+}
+
+.export-workflow-eyebrow {
+  margin: 0 0 7px;
+  color: var(--export-workflow-eyebrow-ink);
+  font-size: 11px;
+  font-weight: 560;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.export-workflow-copy h2 {
+  margin: 0;
+  color: var(--export-workflow-copy-ink);
+  font-size: clamp(26px, 4vw, 34px);
+  font-weight: 560;
+  letter-spacing: -0.035em;
+}
+
+.export-workflow-copy > p:not(.export-workflow-eyebrow) {
+  margin: 9px 0 0;
+  color: var(--export-workflow-eyebrow-ink-2);
+  font-size: 13px;
+}
+
+.export-workflow-copy small {
+  display: block;
+  max-width: 330px;
+  margin-top: 7px;
+  overflow: hidden;
+  color: var(--export-workflow-copy-ink-2);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.export-workflow-copy .export-workflow-message {
+  overflow: visible;
+  color: var(--export-workflow-message-ink);
+  line-height: 1.4;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.export-progress-slot {
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+
+.export-progress-slot.is-visible {
+  opacity: 1;
+}
+
+.export-progress-track {
+  width: min(100%, 304px);
+  height: 5px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--export-progress-track-fill);
+}
+
+.export-progress-track > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--export-progress-track-fill-2);
+  box-shadow: var(--export-progress-track-shadow);
+}
+
+.export-workflow-actions {
+  display: flex;
+  min-height: 48px;
+  gap: 9px;
+  align-items: end;
+  justify-content: center;
+}
+
+.export-workflow-actions button {
+  display: inline-flex;
+  min-height: 42px;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 17px;
+  border: var(--export-workflow-actions-border);
+  border-radius: var(--radius-control);
+  background: var(--export-workflow-actions-fill);
+  color: var(--export-workflow-actions-ink);
+  font-weight: 600;
+}
+
+.export-workflow-actions .primary-workflow-action {
+  border-color: var(--export-option-hover-disabled-line);
+  background: var(--primary-workflow-action-fill);
+  color: white;
+  box-shadow: var(--primary-workflow-action-shadow);
+}
+
+.export-workflow-overlay {
+  position: fixed;
+  z-index: 140;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--export-workflow-overlay-fill);
+  backdrop-filter: blur(18px) saturate(120%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+}
+
+.export-workflow-preview {
+  width: min(100%, 1080px);
+  margin: 0 auto;
+  padding: 32px 0 80px;
+}
+
+.export-workflow-preview > header {
+  max-width: 720px;
+  margin: 0 auto 28px;
+  text-align: center;
+}
+
+.export-workflow-preview > header h1 {
+  margin: 8px 0 10px;
+  font-size: clamp(32px, 5vw, 54px);
+  font-weight: 540;
+  letter-spacing: -0.045em;
+}
+
+.export-workflow-preview > header > p:last-child {
+  margin: 0;
+  color: var(--muted);
+}
+
+.export-preview-stage {
+  display: grid;
+  min-height: 560px;
+  place-items: center;
+}
+
+.export-preview-controls {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 760px);
+  margin: 20px auto 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-window);
+  background: var(--export-preview-controls-fill);
+  box-shadow: var(--export-preview-controls-shadow);
+}
+
+.export-preview-controls > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.export-preview-controls button,
+.export-preview-controls select {
+  min-height: 36px;
+  padding: 0 11px;
+  border: var(--export-preview-controls-border);
+  border-radius: var(--radius-control);
+  background: white;
+  color: var(--export-preview-controls-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 560;
+}
+
+.export-preview-controls button[data-active="true"] {
+  border-color: var(--export-option-hover-disabled-line);
+  background: var(--export-preview-controls-fill-2);
+  color: var(--export-preview-controls-ink-2);
+}
+
+.export-preview-controls label {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--export-preview-controls-ink-3);
+  font-size: 12px;
+  font-weight: 560;
+}
+
+.app-shell[data-export-preview="true"] .sidebar,
+.app-shell[data-export-preview="true"] .compact-header,
+.app-shell[data-export-preview="true"] .bottom-nav {
+  display: none;
+}
+
+.app-shell[data-export-preview="true"] .workspace {
+  margin: 0;
+  padding-inline: 24px;
+}
+
+@media (max-width: 600px) {
+  .export-workflow-overlay {
+    padding: 12px;
+  }
+
+  .export-workflow-card {
+    min-height: 500px;
+    grid-template-rows: 274px 112px 24px auto;
+    padding: 14px 18px 20px;
+  }
+
+  .export-workflow-scene {
+    min-height: 274px;
+    transform: scale(0.92);
+  }
+
+  .export-workflow-preview {
+    padding: 20px 0 64px;
+  }
+
+  .export-preview-stage {
+    min-height: 520px;
+  }
+
+  .export-preview-controls {
+    margin-top: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .export-progress-slot {
+    transition: none;
+  }
+}
+

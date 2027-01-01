@@ -2,26 +2,115 @@
   "id": "R-0003",
   "kind": "requirement",
   "title": "Interface de Transcript",
-  "description": "Existe sur la branche codex/transcript-localhost-saas-20261108, jamais fusionnée : application web, API, notes, extension vers un usage en ligne.",
-  "status": "proposed",
+  "description": "Les interfaces web existent hors de main, jamais fusionnées. Pilote limité à un seul écran, Review proposé. Audit fait ; corrections, fusion et test Figma attendent chacun l'accord de Lucas.",
+  "status": "approved",
   "priority": "medium",
   "source": "Mission SEI V2, 24 décembre 2026, 19 h 38",
   "created": "2026-12-24",
-  "updated": "2026-12-24",
+  "updated": "2026-12-31",
   "criteria": [
-    "portée pièce par pièce, sans remplacer le moteur actuel"
+    "portée pièce par pièce, sans remplacer le moteur actuel",
+    "rendu, gestes et animations identiques avant et après",
+    "données fictives seulement pour les captures et Figma"
   ],
   "depends_on": [],
   "conflicts_with": [],
   "distinct_from": [],
-  "authorizations": [],
-  "evidence": [],
+  "authorizations": [
+    {
+      "scope": "develop",
+      "by": "Lucas",
+      "date": "2026-12-31",
+      "source": "Lucas, session Claude Code, 31 décembre 2026 : « oui » aux quatre points proposés",
+      "limit": "écran Review seulement, rendu identique, commits locaux sur feat/R-0003-interface-review ; ni push, ni fusion, ni déploiement, ni Figma",
+      "terms": "6938-ef20-b411",
+      "conditions": []
+    },
+    {
+      "scope": "develop",
+      "by": "Lucas",
+      "date": "2026-12-31",
+      "source": "Lucas, session Claude Code, 31 décembre 2026 : « Oui fait ça », photo d'accueil conservée",
+      "limit": "tous les écrans, rendu identique, photo de Yusufa Sey gardée ; push de la branche propre et PR en brouillon sur summarizer ; ni fusion, ni déploiement, ni Figma",
+      "terms": "6938-ef20-b411",
+      "conditions": []
+    }
+  ],
+  "evidence": [
+    {
+      "type": "test",
+      "text": "Référence avant modification, copie isolée, données fictives : 78 essais d'interface réussis, 51 ignorés selon le format ; 17 essais Node ; compilation réussie. Essai du trousseau macOS non lancé.",
+      "link": "",
+      "date": "2026-12-31"
+    },
+    {
+      "type": "test",
+      "text": "Écran Review extrait : CSS résolu et HTML identiques sur 30 comparaisons, 78 essais d'interface, 17 essais Node, 272 essais Python ; un essai de sélection de texte était déjà instable avant.",
+      "link": "",
+      "date": "2026-12-31"
+    },
+    {
+      "type": "review",
+      "text": "Revue statique de l'écran Review : aucune régression identifiée ; réserves sur la fiche Figma corrigées ; droits de la miniature d'accueil à régler avant publication.",
+      "link": "",
+      "date": "2026-12-31"
+    }
+  ],
   "history": [
     {
       "date": "2026-12-24",
       "by": "claude",
       "change": "créé",
       "digest": "45bc-0686-2c60"
+    },
+    {
+      "date": "2026-12-31",
+      "by": "claude",
+      "change": "criteria, description : Mission de Lucas du 31 décembre 2026 : interfaces existantes préparées pour Figma, audit puis arrêt avant correction",
+      "digest": "e6cb-02d7-6aa8"
+    },
+    {
+      "date": "2026-12-31",
+      "by": "claude",
+      "change": "preuve : test",
+      "digest": "1d6b-ea1f-1b02"
+    },
+    {
+      "date": "2026-12-31",
+      "by": "Lucas",
+      "change": "validé",
+      "digest": "3c45-f031-829c"
+    },
+    {
+      "date": "2026-12-31",
+      "by": "Lucas",
+      "change": "autorisation : develop",
+      "digest": "7307-acb2-e1f9"
+    },
+    {
+      "date": "2026-12-31",
+      "by": "claude",
+      "change": "preuve : test",
+      "digest": "c381-3151-79fd"
+    },
+    {
+      "date": "2026-12-31",
+      "by": "codex",
+      "change": "preuve : review",
+      "digest": "7eed-f34b-9cd9"
+    },
+    {
+      "date": "2026-12-31",
+      "by": "Lucas",
+      "change": "autorisation : develop",
+      "digest": "4a2d-ffab-3325"
     }
-  ]
+  ],
+  "approval": {
+    "by": "Lucas",
+    "date": "2026-12-31",
+    "source": "Lucas, session Claude Code, 31 décembre 2026 : « oui » aux quatre points proposés",
+    "terms": "6938-ef20-b411",
+    "conditions": []
+  }
 }
