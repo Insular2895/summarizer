@@ -757,6 +757,8 @@ kbd {
   --review-body-ink: var(--card-ink-soft);
   --review-source-ink: var(--card-ink-soft);
   --secondary: var(--card-ink-soft);
+  --review-subcategory-ink: var(--card-ink-soft);
+  --review-empty-ink: var(--card-ink-soft);
 }
 
 @media (max-width: 760px) {

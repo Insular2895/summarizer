@@ -245,6 +245,12 @@ test("each card draws its own blurred backdrop, behind the text", async ({ page 
   const composition = () => backdrop.locator("[data-tone]").evaluateAll((halos) => halos.map((halo) => halo.getAttribute("style")).join());
   await expect(backdrop.locator("[data-tone]")).toHaveCount(9);
   await expect(backdrop).toHaveCSS("pointer-events", "none");
+  // Les catégories secondaires et le message sans action restent sombres sur toutes les ambiances.
+  const inks = await page.getByTestId("active-review-card").evaluate((card) => {
+    const style = getComputedStyle(card);
+    return ["--card-ink-soft", "--review-subcategory-ink", "--review-empty-ink"].map((name) => style.getPropertyValue(name).trim());
+  });
+  expect(new Set(inks).size).toBe(1);
   const first = await composition();
   const firstMood = await mood();
   // Sur ordinateur, les couleurs restent derrière le texte et ne passent pas sous la miniature.
