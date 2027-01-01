@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { HistoryEntry } from "../session/session.types.ts";
 import type { ReceiptExportState } from "../export/export.types.ts";
-import { BookmarkIcon, CardStackIcon, CheckIcon, Cross1Icon, DownloadIcon, ExclamationTriangleIcon, FileTextIcon, ReaderIcon, ReloadIcon, TrashIcon } from "@radix-ui/react-icons";
+import { CheckIcon, Cross1Icon, DownloadIcon, ExclamationTriangleIcon, FileTextIcon, ReaderIcon, ReloadIcon, TrashIcon } from "../../components/icons.tsx";
 import { useState } from "react";
 import { IconTile } from "../../components/IconTile.tsx";
 import text from "./content/fr.json";
@@ -28,10 +28,10 @@ export function HistoryDetailDialog({ entry, maxiBrainAction, onClose, onReview,
         <header><div><p className="eyebrow">{entry.active ? "Session active" : "Reçu d'export"}</p><h2 id="history-detail-title">{entry.sourceTitle}</h2></div><button className="icon-button history-close-button" type="button" onClick={onClose} aria-label={text.fermer}><Cross1Icon width="16" height="16" /></button></header>
 
         <div className="history-detail-stats">
-          <div><IconTile icon={CardStackIcon} /><span>{text.total}</span><strong>{entry.videoCount}</strong></div>
-          <div><IconTile icon={BookmarkIcon} tone="green" /><span>{text.gardees}</span><strong>{entry.keptCount}</strong></div>
-          <div><IconTile icon={Cross1Icon} tone="red" /><span>{text.ecartees}</span><strong>{entry.discardedCount}</strong></div>
-          <div><IconTile icon={ExclamationTriangleIcon} tone="amber" /><span>{text.echec}</span><strong>{entry.failedCount}</strong></div>
+          <div><span>{text.total}</span><strong>{entry.videoCount}</strong></div>
+          <div><span>{text.gardees}</span><strong>{entry.keptCount}</strong></div>
+          <div><span>{text.ecartees}</span><strong>{entry.discardedCount}</strong></div>
+          <div><span>{text.echec}</span><strong>{entry.failedCount}</strong></div>
         </div>
 
         <dl className="history-receipt">

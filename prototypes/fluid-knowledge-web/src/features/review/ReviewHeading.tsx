@@ -6,7 +6,6 @@ interface ReviewHeadingProps {
   playlist: ReviewPlaylist;
   position?: number;
   totalVideos?: number;
-  progressPercent?: number;
 }
 
 function playlistStatus(playlist: ReviewPlaylist): string | null {
@@ -26,7 +25,7 @@ function playlistStatus(playlist: ReviewPlaylist): string | null {
   return status;
 }
 
-export function ReviewHeading({ playlist, position, totalVideos, progressPercent }: ReviewHeadingProps) {
+export function ReviewHeading({ playlist, position, totalVideos }: ReviewHeadingProps) {
   const status = playlistStatus(playlist);
   return (
     <header className={IS_LEGACY_REVIEW ? "page-heading" : "page-heading review-heading"}>
@@ -35,7 +34,7 @@ export function ReviewHeading({ playlist, position, totalVideos, progressPercent
         <h1>{IS_LEGACY_REVIEW ? text.legacyTitle : playlist.name}</h1>
         {IS_LEGACY_REVIEW || status ? <p role="status">{IS_LEGACY_REVIEW ? text.legacyIntro : status}</p> : null}
       </div>
-      {position ? <div className="page-progress"><span>{position} {text.positionSeparator} {totalVideos}</span><strong>{progressPercent}%</strong></div> : null}
+      {position ? <div className="page-progress"><span>{position} {text.positionSeparator} {totalVideos}</span></div> : null}
     </header>
   );
 }

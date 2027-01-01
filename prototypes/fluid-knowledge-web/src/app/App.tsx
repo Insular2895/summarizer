@@ -4,7 +4,10 @@ import { useDecisions } from "./useDecisions.ts";
 import { useSourceJobs } from "./useSourceJobs.ts";
 import { useNavigation } from "./useNavigation.ts";
 import { AppDialogs } from "./AppDialogs.tsx";
-import { GearIcon } from "@radix-ui/react-icons";
+import { SlideSelector } from "../components/SlideSelector.tsx";
+import { navigation } from "./navigation.ts";
+import { KeyIcon } from "../components/icons.tsx";
+import text from "./content/fr.json";
 import { CompletionWorkspace } from "../features/completion/CompletionWorkspace.tsx";
 import { FinalizedWorkspace } from "../features/completion/FinalizedWorkspace.tsx";
 import { LocalMaxiBrainAction } from "../features/completion/LocalMaxiBrainAction.tsx";
@@ -19,12 +22,9 @@ import { ReviewWorkspace } from "../features/review/ReviewWorkspace.tsx";
 import { WaitingWorkspace } from "../features/review/WaitingWorkspace.tsx";
 import { historyJobId, readStoredValue, storageKeysFor } from "../features/session/storage.ts";
 import { EXPORT_WORKFLOW_PREVIEW, REMOTE_ANALYSIS, REMOTE_PREVIEW } from "./config.ts";
-import text from "./content/fr.json";
-import { navigation } from "./navigation.ts";
 import { useSessionState } from "./useSessionState.ts";
 import { useScrollLock } from "./useScrollLock.ts";
 import { usePersistence } from "./usePersistence.ts";
-import { useAmbientParallax } from "./useAmbientParallax.ts";
 import { useServerSync } from "./useServerSync.ts";
 import { useReviewKeyboard } from "./useReviewKeyboard.ts";
 
@@ -33,7 +33,6 @@ export function App() {
   useScrollLock(state);
   const navSession = { ...state, ...useNavigation(state) };
   usePersistence(navSession);
-  useAmbientParallax(navSession);
   useServerSync(navSession);
   const jobsSession = { ...navSession, ...useSourceJobs(navSession) };
   const decideSession = { ...jobsSession, ...useDecisions(jobsSession) };
@@ -44,9 +43,7 @@ export function App() {
     activateJob,
     activeHistoryEntry,
     activeVideo,
-    ambientBackgroundRef,
     announcement,
-    backgroundRibbon,
     clearHistory,
     completeExport,
     decide,
@@ -64,13 +61,10 @@ export function App() {
     isDeciding,
     keepTintOpacity,
     keptCount,
-    lastDecision,
-    lightRibbon,
     maxiBrainAvailable,
     navigateTo,
     notes,
     playlist,
-    progressPercent,
     reducedMotion,
     reviewComplete,
     rotate,
@@ -94,8 +88,8 @@ export function App() {
     sourceUrl,
     submitSource,
     totalVideos,
+    canUndo,
     undo,
-    videoImportAvailable,
     videoIndex,
     videos,
     waitingForCards,
@@ -146,31 +140,20 @@ export function App() {
   ) : null;
   return (
     <div className="app-shell" data-section={section} data-export-preview={EXPORT_WORKFLOW_PREVIEW ? "true" : undefined}>
-      <div ref={ambientBackgroundRef} className="ambient-background" data-light-ribbon={lightRibbon} aria-hidden="true">
-        <img className="ambient-ribbon ambient-ribbon-primary" src={backgroundRibbon} alt="" decoding="async" fetchPriority="low" draggable="false" />
-        <img className="ambient-ribbon ambient-ribbon-secondary" src={backgroundRibbon} alt="" decoding="async" fetchPriority="low" draggable="false" />
-      </div>
-      <aside className="sidebar" aria-label={text.navigationPrincipale}>
+      <header className="app-header">
         <HomeBrand onClick={openHome} current={section === "home"} />
-        <nav className="sidebar-nav">
-          {navigation.map(({ id, label, icon: Icon }) => (
-            <button key={id} type="button" aria-label={label} aria-current={section === id ? "page" : undefined} data-active={section === id} onClick={() => navigateTo(id)}>
-              <Icon width="20" height="20" aria-hidden="true" />
-              <span>{label}</span>
-            </button>
-          ))}
-        </nav>
-        {!REMOTE_PREVIEW ? <button className="sidebar-settings" type="button" aria-label={text.clesApi} onClick={() => setApiKeySettings({ open: true, reason: "settings" })}>
-          <GearIcon width="20" height="20" aria-hidden="true" />
-          <span>{text.clesApi}</span>
-        </button> : null}
-      </aside>
-
-      <header className="compact-header">
-        <HomeBrand onClick={openHome} current={section === "home"} />
-        {!REMOTE_PREVIEW ? <button className="icon-button" type="button" aria-label={text.clesApi} onClick={() => setApiKeySettings({ open: true, reason: "settings" })}>
-          <GearIcon width="21" height="21" />
-        </button> : null}
+        <SlideSelector
+          label={text.navigationPrincipale}
+          items={navigation}
+          value={section}
+          onChange={(next) => (next === "home" ? openHome() : navigateTo(next))}
+        />
+        {REMOTE_PREVIEW ? null : (
+          <button className="header-keys" type="button" aria-label={text.clesApi} onClick={() => setApiKeySettings({ open: true, reason: "settings" })}>
+            <KeyIcon width="22" aria-hidden="true" />
+            <span>{text.clesApi}</span>
+          </button>
+        )}
       </header>
 
       <main className="workspace">
@@ -203,7 +186,6 @@ export function App() {
               playlist={playlist}
               position={videoIndex + 1}
               totalVideos={totalVideos}
-              progressPercent={progressPercent}
               memory={{
                 activeDecision: decisions[videoIndex],
                 hasSavedNote: Boolean(notes[activeVideo.id]?.trim()),
@@ -211,7 +193,7 @@ export function App() {
               }}
               cardMotion={{ x, rotate, scale, keepTintOpacity, discardTintOpacity, reducedMotion }}
               isDeciding={isDeciding || !sessionHydrated}
-              canUndo={Boolean(lastDecision)}
+              canUndo={canUndo}
               onDragEnd={handleDragEnd}
               onDecide={decide}
               onUndo={undo}
@@ -232,7 +214,6 @@ export function App() {
             sourceJob={sourceJob}
             sourceError={sourceError}
             onSubmit={submitSource}
-            importAvailable={videoImportAvailable}
             onReview={() => {
               if (sourceJob?.id === playlist.id) navigateTo("review");
               else if (sourceJob) activateJob(sourceJob);
@@ -250,15 +231,6 @@ export function App() {
           />
         )}
       </main>
-
-      <nav className="bottom-nav" aria-label={text.navigationPrincipaleMobile}>
-        {navigation.map(({ id, label, icon: Icon }) => (
-          <button key={id} type="button" aria-label={label} aria-current={section === id ? "page" : undefined} data-active={section === id} onClick={() => navigateTo(id)}>
-            <Icon width="22" height="22" aria-hidden="true" />
-            <span>{label}</span>
-          </button>
-        ))}
-      </nav>
 
       <AppDialogs session={historySession} archivedMaxiBrainAction={archivedMaxiBrainAction} />
 

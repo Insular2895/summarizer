@@ -1,4 +1,4 @@
-import { ChevronRightIcon } from "@radix-ui/react-icons";
+import { ChevronRightIcon } from "../../components/icons.tsx";
 import { Upload } from "../../components/animate-ui/icons/upload.tsx";
 import text from "./content/fr.json";
 

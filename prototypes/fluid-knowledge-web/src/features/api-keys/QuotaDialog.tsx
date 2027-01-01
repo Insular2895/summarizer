@@ -1,4 +1,4 @@
-import { ExclamationTriangleIcon } from "@radix-ui/react-icons";
+import { ExclamationTriangleIcon } from "../../components/icons.tsx";
 import text from "./content/fr.json";
 
 interface QuotaDialogProps {

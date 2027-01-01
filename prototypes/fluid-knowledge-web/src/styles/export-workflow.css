@@ -113,7 +113,7 @@
 .export-workflow-eyebrow {
   margin: 0 0 7px;
   color: var(--export-workflow-eyebrow-ink);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 560;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -139,7 +139,7 @@
   margin-top: 7px;
   overflow: hidden;
   color: var(--export-workflow-copy-ink-2);
-  font-size: 11px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -205,8 +205,6 @@
 
 .export-workflow-actions .primary-workflow-action {
   border-color: var(--export-option-hover-disabled-line);
-  background: var(--primary-workflow-action-fill);
-  color: white;
   box-shadow: var(--primary-workflow-action-shadow);
 }
 
@@ -258,7 +256,7 @@
   width: min(100%, 760px);
   margin: 20px auto 0;
   padding: 14px;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--radius-window);
   background: var(--export-preview-controls-fill);
   box-shadow: var(--export-preview-controls-shadow);
@@ -300,9 +298,7 @@
   font-weight: 560;
 }
 
-.app-shell[data-export-preview="true"] .sidebar,
-.app-shell[data-export-preview="true"] .compact-header,
-.app-shell[data-export-preview="true"] .bottom-nav {
+.app-shell[data-export-preview="true"] .app-header {
   display: none;
 }
 

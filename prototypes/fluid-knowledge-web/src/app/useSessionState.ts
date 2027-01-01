@@ -3,9 +3,6 @@ import type { ExportState, ReceiptExportState } from "../features/export/export.
 import type { Decision } from "../features/review/review.types.ts";
 import { useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useRef, useState } from "react";
-import homePearlRibbon from "../assets/summariz-home-pearl-ribbon.webp";
-import pearlRibbonsBackground from "../assets/summariz-pearl-ribbons.webp";
-import { REVIEW_LAYOUT_VARIANT } from "../features/review/layoutVariant.ts";
 import { loadDecisions } from "../features/session/decisions.ts";
 import { limitHistoryEntries, readStoredValue, storageKeysFor } from "../features/session/storage.ts";
 import { HISTORY_STORAGE_KEY, INITIAL_PLAYLIST, REMOTE_PREVIEW, VISUAL_MODE_STORAGE_KEY } from "./config.ts";
@@ -32,7 +29,6 @@ export function useSessionState() {
   const [sourceJob, setSourceJob] = useState<SourceJob | null>(null);
   const remoteSubmissionRef = useRef<{ url: string | FormData; key: string; pending: boolean } | null>(null);
   const remoteSubmissionStarted = useRef(false);
-  const [videoImportAvailable, setVideoImportAvailable] = useState(false);
   const [videoAnalysisMode, setVideoAnalysisMode] = useState<VisualMode>(() => {
     const mode = readStoredValue(VISUAL_MODE_STORAGE_KEY, "auto");
     return ["auto", "always", "off"].includes(mode) ? mode : "auto";
@@ -52,7 +48,6 @@ export function useSessionState() {
   const [exportState, setExportState] = useState<ExportState>({ status: "idle", format: null, fileName: "", progress: null, message: "" });
   const [pendingExportReceiptId, setPendingExportReceiptId] = useState<string | null>(null);
   const [receiptExportState, setReceiptExportState] = useState<ReceiptExportState>({ status: "idle", format: null, message: "" });
-  const ambientBackgroundRef = useRef<HTMLDivElement>(null);
   const activePlaylistIdRef = useRef<string>(INITIAL_PLAYLIST.id);
   const currentPlaylistRef = useRef<Playlist>(INITIAL_PLAYLIST);
   const quotaSeenRef = useRef(new Set<string>());
@@ -72,11 +67,7 @@ export function useSessionState() {
   const reviewComplete = videos.length > 0 && decidedCount === videos.length && !playlistProcessing;
   const waitingForCards = videos.length === 0 || (decidedCount === videos.length && playlistProcessing && !reviewingSavedCards);
   const activeVideo = videoIndex < videos.length ? videos[videoIndex] : null;
-  const lightRibbon = section === "home"
-    || (section === "review" && REVIEW_LAYOUT_VARIANT === "integrated-card" && !reviewComplete && !finalized);
-  const backgroundRibbon = lightRibbon ? homePearlRibbon : pearlRibbonsBackground;
   const currentPosition = reviewComplete ? totalVideos : activeVideo ? videoIndex + 1 : decidedCount;
-  const progressPercent = totalVideos ? Math.round((currentPosition / totalVideos) * 100) : 0;
   const activeHistoryEntry: HistoryEntry | null = finalized ? null : {
     id: `active-${playlist.id}`,
     sourceTitle: playlist.title,
@@ -129,8 +120,6 @@ export function useSessionState() {
     setSourceJob,
     remoteSubmissionRef,
     remoteSubmissionStarted,
-    videoImportAvailable,
-    setVideoImportAvailable,
     videoAnalysisMode,
     setVideoAnalysisMode,
     historyEntries,
@@ -163,7 +152,6 @@ export function useSessionState() {
     setPendingExportReceiptId,
     receiptExportState,
     setReceiptExportState,
-    ambientBackgroundRef,
     activePlaylistIdRef,
     currentPlaylistRef,
     quotaSeenRef,
@@ -183,10 +171,7 @@ export function useSessionState() {
     reviewComplete,
     waitingForCards,
     activeVideo,
-    lightRibbon,
-    backgroundRibbon,
     currentPosition,
-    progressPercent,
     activeHistoryEntry,
     selectedHistory,
     exportWorkflowOpen,

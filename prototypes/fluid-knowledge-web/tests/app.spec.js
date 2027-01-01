@@ -9,6 +9,10 @@ async function openNotePanel(page, testInfo) {
   await expect(page.getByRole("textbox", { name: "Note personnelle" })).toBeVisible();
 }
 
+async function openFromMenu(page, name) {
+  await page.locator(".app-header").getByRole("button", { name, exact: true }).click();
+}
+
 test.beforeEach(async ({ page }, testInfo) => {
   if (testInfo.title.includes("source actions from the video sheet")) {
     await page.route("**/api/youtube/jobs", async (route) => {
@@ -88,56 +92,187 @@ test("responsive navigation matches the viewport", async ({ page }, testInfo) =>
   await expect(youtubeLogo).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(youtubeLogo).toHaveCSS("box-shadow", "none");
   await expect(page.locator(".source-line:visible")).not.toContainText("YT");
-  const activeNavigation = testInfo.project.name === "mobile"
-    ? page.locator(".bottom-nav button[data-active='true']")
-    : page.locator(".sidebar-nav button[data-active='true']");
-  const activeMaterial = await activeNavigation.evaluate((button) => {
-    const style = getComputedStyle(button);
-    return { background: style.backgroundImage, shadow: style.boxShadow };
-  });
-  expect(activeMaterial.background).toContain("radial-gradient");
-  expect(activeMaterial.background).toContain("linear-gradient");
-  expect(activeMaterial.shadow).not.toBe("none");
-  if (testInfo.project.name === "desktop") {
-    await expect(page.locator(".sidebar")).toBeVisible();
-    await expect(page.locator(".context-panel")).toBeVisible();
-    await expect(page.locator(".bottom-nav")).toBeHidden();
-  } else if (testInfo.project.name === "mobile") {
-    await expect(page.locator(".sidebar")).toBeHidden();
-    await expect(page.locator(".bottom-nav")).toBeVisible();
-    await expect(page.locator(".compact-header")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Actions possibles" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Ensuite" })).toHaveCount(0);
-  } else {
-    await expect(page.locator(".sidebar")).toBeVisible();
-    await expect(page.locator(".context-panel")).toBeVisible();
+  await expect(page.locator(".app-header")).toBeVisible();
+  await expect(page.locator(".context-panel")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Actions possibles" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ensuite" })).toHaveCount(0);
+});
+
+test("every page sits on a plain white background", async ({ page }) => {
+  await expect(page.locator(".ambient-background")).toHaveCount(0);
+  for (const view of ["home", "review", "history"]) {
+    await page.goto(`/?view=${view}`);
+    await expect(page.locator(".workspace")).toBeVisible();
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(page.locator("body")).toHaveCSS("background-image", "none");
   }
 });
 
-test("the pearl ribbon background stays full-screen, animated and non-interactive", async ({ page }) => {
-  const background = page.locator(".ambient-background");
-  const primary = page.locator(".ambient-ribbon-primary");
-  const secondary = page.locator(".ambient-ribbon-secondary");
-  await expect(background).toBeVisible();
-  await expect(primary).toBeVisible();
-  await expect(secondary).toBeVisible();
-  await expect(background).toHaveCSS("position", "fixed");
-  await expect(background).toHaveCSS("pointer-events", "none");
-  await expect(primary).not.toHaveCSS("animation-name", "none");
-  await expect(primary).toHaveCSS("animation-duration", "26s");
-  await expect(primary).toHaveJSProperty("complete", true);
-  expect(await primary.evaluate((image) => image.naturalWidth)).toBeGreaterThan(1000);
-  await page.mouse.move(20, 20);
-  await expect.poll(() => background.evaluate((element) => element.style.getPropertyValue("--ambient-parallax-x"))).not.toBe("");
-  expect(await background.evaluate((element) => element.style.getPropertyValue("--ambient-parallax-x"))).not.toBe("0px");
+/** Écart, en pixels, entre le carré de couleur et le bouton choisi. */
+function shapeGap(selector) {
+  return selector.evaluate((box) => {
+    const style = getComputedStyle(box);
+    const button = box.querySelector("[aria-current='page'], [aria-selected='true']");
+    const right = box.clientWidth - button.offsetLeft - button.offsetWidth;
+    return Math.abs(parseFloat(style.getPropertyValue("--slide-left")) - button.offsetLeft)
+      + Math.abs(parseFloat(style.getPropertyValue("--slide-right")) - right);
+  });
+}
+
+async function openLinkField(page) {
+  const field = page.getByRole("textbox", { name: "URL YouTube" });
+  await field.click();
+  return field;
+}
+
+test("the menu pill slides under the chosen page at every width", async ({ page }) => {
+  await page.goto("/?view=review");
+  const menu = page.getByRole("navigation", { name: "Navigation principale" });
+  await expect(menu.getByRole("button")).toHaveText(["Accueil", "Review", "History"]);
+  for (const width of [page.viewportSize().width, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const name of ["History", "Accueil", "Review"]) {
+      const choice = menu.getByRole("button", { name });
+      await choice.click();
+      await expect(choice).toHaveAttribute("aria-current", "page");
+      await expect.poll(() => shapeGap(menu)).toBeLessThan(1);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await expect(page.getByRole("button", { name: "Clés API" })).toBeInViewport({ ratio: 1 });
+  }
 });
 
-test("reduced motion freezes the ambient background", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop", "The shared reduced-motion treatment is covered once.");
+test("the coloured shape springs past its target, then settles", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "The movement is measured once.");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/?view=home");
+  await expect(page.locator(".slide-selector")).toHaveAttribute("data-ready", "");
+  const path = await page.evaluate(() => new Promise((resolve) => {
+    const box = document.querySelector(".slide-selector");
+    const target = box.querySelectorAll("button")[1];
+    const positions = [];
+    const start = performance.now();
+    const read = () => {
+      positions.push(parseFloat(getComputedStyle(box).getPropertyValue("--slide-left")) - target.offsetLeft);
+      if (performance.now() - start < 900) requestAnimationFrame(read);
+      else resolve(positions);
+    };
+    target.click();
+    requestAnimationFrame(read);
+  }));
+  expect(new Set(path.map(Math.round)).size).toBeGreaterThan(5);
+  expect(Math.max(...path)).toBeGreaterThan(1);
+  expect(Math.abs(path.at(-1))).toBeLessThan(1);
+});
+
+test("the coloured shape does not slide when motion is reduced", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.locator(".ambient-background")).toHaveCSS("transform", "none");
-  await expect(page.locator(".ambient-ribbon-primary")).toHaveCSS("animation-name", "none");
-  await expect(page.locator(".ambient-ribbon-secondary")).toBeHidden();
+  await page.goto("/?view=home");
+  const duration = await page.locator(".slide-selector").evaluate((box) => parseFloat(getComputedStyle(box).transitionDuration));
+  expect(duration).toBeLessThan(0.01);
+});
+
+test("the menu keeps its arrow keys away from the card behind it", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Keyboard control is covered once.");
+  await page.goto("/?view=review");
+  const title = page.getByTestId("active-review-card").getByRole("heading", { level: 2 });
+  const before = await title.textContent();
+  const history = page.getByRole("button", { name: "History", exact: true });
+  await history.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(title).toHaveText(before);
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("history-page")).toBeVisible();
+});
+
+test("Home shows the link phrase in a capsule that opens on both sides", async ({ page }) => {
+  await page.goto("/?view=home");
+  await expect(page.getByText("Importer une vidéo")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Analyser" })).toHaveCount(0);
+  const box = () => page.locator(".link-field").evaluate((element) => {
+    const { left, right, width } = element.getBoundingClientRect();
+    return { center: (left + right) / 2, width };
+  });
+  await expect(page.getByPlaceholder("Colle ton lien YouTube")).toBeInViewport({ ratio: 1 });
+  const resting = await box();
+  await page.getByRole("button", { name: "Coller un lien YouTube" }).click();
+  const field = page.getByRole("textbox", { name: "URL YouTube" });
+  await expect(field).toBeFocused();
+  await expect.poll(async () => (await box()).width).toBeGreaterThan(resting.width + 20);
+  expect(Math.abs((await box()).center - resting.center)).toBeLessThan(1);
+  await field.fill("https://www.youtube.com/watch?v=Io8ctiLGjbs");
+  await page.setViewportSize({ width: 320, height: 700 });
+  await expect(page.getByRole("button", { name: "Lancer l’analyse" })).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("the link field keeps its link, clears it, then lets go with Escape", async ({ page }) => {
+  await page.goto("/?view=home");
+  const field = await openLinkField(page);
+  await field.fill("https://www.youtube.com/watch?v=Io8ctiLGjbs");
+  await field.blur();
+  await expect(page.locator(".link-field")).toHaveAttribute("data-open", "true");
+  await page.getByRole("button", { name: "Effacer le lien" }).click();
+  await expect(field).toHaveValue("");
+  await expect(field).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(field).not.toBeFocused();
+  await expect(page.locator(".link-field")).toHaveAttribute("data-open", "false");
+});
+
+test("Revenir climbs back card by card, even after a reload", async ({ page }) => {
+  const title = page.getByTestId("active-review-card").getByRole("heading", { level: 2 });
+  const back = page.getByRole("button", { name: "Revenir", exact: true });
+  await expect(back).toBeVisible();
+  await expect(back).toBeDisabled();
+  for (const number of [2, 3]) {
+    await page.getByRole("button", { name: "Garder", exact: true }).click();
+    await expect(title).toHaveText(`Carte de démonstration ${number}`);
+  }
+  await page.waitForTimeout(500);
+  await page.reload();
+  await expect(title).toHaveText("Carte de démonstration 3");
+  for (const number of [2, 1]) {
+    await back.click();
+    await expect(title).toHaveText(`Carte de démonstration ${number}`);
+  }
+  await expect(back).toBeDisabled();
+});
+
+test("each card draws its own blurred backdrop, behind the text", async ({ page }) => {
+  const backdrop = page.getByTestId("card-backdrop");
+  const mood = () => backdrop.locator("[data-tone]").evaluateAll((halos) => halos.map((halo) => halo.dataset.tone).sort().join());
+  const composition = () => backdrop.locator("[data-tone]").evaluateAll((halos) => halos.map((halo) => halo.getAttribute("style")).join());
+  await expect(backdrop.locator("[data-tone]")).toHaveCount(9);
+  await expect(backdrop).toHaveCSS("pointer-events", "none");
+  // Les catégories secondaires et le message sans action restent sombres sur toutes les ambiances.
+  const inks = await page.getByTestId("active-review-card").evaluate((card) => {
+    const style = getComputedStyle(card);
+    return ["--card-ink-soft", "--review-subcategory-ink", "--review-empty-ink"].map((name) => style.getPropertyValue(name).trim());
+  });
+  expect(new Set(inks).size).toBe(1);
+  const first = await composition();
+  const firstMood = await mood();
+  // Sur ordinateur, les couleurs restent derrière le texte et ne passent pas sous la miniature.
+  if (page.viewportSize().width > 760) {
+    const [backdropBox, mediaBox] = await Promise.all([
+      backdrop.boundingBox(),
+      page.getByTestId("active-review-card").locator(".thumbnail-button").boundingBox(),
+    ]);
+    expect(backdropBox.x).toBeGreaterThanOrEqual(mediaBox.x + mediaBox.width - 2);
+  }
+  await page.getByRole("button", { name: "Garder", exact: true }).click();
+  await expect(page.getByTestId("active-review-card").getByRole("heading", { level: 2 })).toHaveText("Carte de démonstration 2");
+  expect(await composition()).not.toBe(first);
+  expect(await mood()).not.toBe(firstMood);
+});
+
+test("the example thumbnail opens its video without a play badge", async ({ page }) => {
+  await page.goto("/?view=home");
+  await expect(page.getByText("Aperçu d’une fiche")).toHaveCount(0);
+  const link = page.getByRole("link", { name: /^Regarder .* sur YouTube$/ });
+  await expect(link).toHaveAttribute("href", /youtube\.com\/watch/);
+  await expect(link.locator("svg")).toHaveCount(0);
 });
 
 test("desktop Review puts the full-height thumbnail and reading area in one card", async ({ page }, testInfo) => {
@@ -153,7 +288,7 @@ test("desktop Review puts the full-height thumbnail and reading area in one card
 
   await expect(reviewPage).toHaveAttribute("data-review-layout", "integrated-card");
   await expect(page.locator(".page-progress > span")).toHaveText(/^\d+ sur \d+$/);
-  await expect(page.locator(".page-progress strong")).toHaveText(/^\d+%$/);
+  await expect(page.locator(".page-progress")).not.toContainText("%");
   expect(cardBox).not.toBeNull();
   expect(thumbnailBox).not.toBeNull();
   expect(readingBox).not.toBeNull();
@@ -161,18 +296,36 @@ test("desktop Review puts the full-height thumbnail and reading area in one card
   expect(Math.abs(cardBox.height - thumbnailBox.height)).toBeLessThan(2.1);
   expect(thumbnailBox.x + thumbnailBox.width).toBeLessThan(readingBox.x);
   expect(decisionBox.y).toBeGreaterThanOrEqual(cardBox.y + cardBox.height + 13);
-  await expect(reading.locator(".panel-heading > svg")).toHaveCount(2);
+  await expect(reading.locator(".panel-heading > svg")).toHaveCount(0);
   await expect(reading.getByRole("heading", { name: "Actions possibles" })).toBeVisible();
-  await expect(reviewCard).toHaveCSS("border-radius", "12px");
+  await expect(reviewCard).toHaveCSS("border-radius", "20px");
   const keepMaterial = await page.getByRole("button", { name: "Garder", exact: true }).evaluate((button) => {
     const style = getComputedStyle(button);
     return { background: style.backgroundImage, blur: style.backdropFilter, radius: style.borderRadius, shadow: style.boxShadow };
   });
   expect(keepMaterial.background).toContain("linear-gradient");
-  expect(keepMaterial.background).toContain("radial-gradient");
-  expect(keepMaterial.blur).toContain("blur(26px)");
-  expect(keepMaterial.radius).toBe("10px");
-  expect(keepMaterial.shadow).not.toBe("none");
+  expect(keepMaterial.blur).toBe("none");
+  expect(keepMaterial.radius).toBe("16px");
+  expect(keepMaterial.shadow).not.toContain("inset");
+  // Un seul bouton allumé : Garder est bleu et s'éteint quand Écarter passe au violet. Plein, un bouton n'a pas de bord.
+  const colours = (name) => page.getByRole("button", { name, exact: true }).evaluate((element) => {
+    const { backgroundColor, borderTopColor, color } = getComputedStyle(element);
+    return [backgroundColor, color, borderTopColor];
+  });
+  const white = "rgb(255, 255, 255)";
+  await page.mouse.move(2, 2);
+  const clear = "rgba(0, 0, 0, 0)";
+  const ink = "rgb(24, 25, 27)";
+  const discardColour = "rgb(148, 0, 153)";
+  expect(await colours("Garder")).toEqual(["rgb(0, 108, 224)", white, clear]);
+  expect((await colours("Écarter")).slice(1)).toEqual([ink, discardColour]);
+  await expect(page.getByRole("button", { name: "Écarter", exact: true })).toHaveCSS("transition-property", "scale");
+  await page.getByRole("button", { name: "Écarter", exact: true }).hover();
+  expect(await colours("Écarter")).toEqual([discardColour, white, clear]);
+  expect((await colours("Garder")).slice(1)).toEqual([ink, "rgb(0, 108, 224)"]);
+  await page.getByRole("button", { name: "Garder", exact: true }).hover();
+  expect(await colours("Garder")).toEqual(["rgb(0, 92, 204)", white, clear]);
+  expect((await colours("Écarter")).slice(1)).toEqual([ink, discardColour]);
 });
 
 test("the first playlist opens Review while preparing and keeps long cards readable", async ({ page }, testInfo) => {
@@ -201,8 +354,8 @@ test("the first playlist opens Review while preparing and keeps long cards reada
   await page.route(`**/api/review-sessions/${job.id}`, (route) => route.fulfill({ status: 404, json: {} }));
 
   await page.getByRole("button", { name: "Summariz, accueil" }).click();
-  await page.getByRole("textbox", { name: "URL YouTube" }).fill(job.url);
-  await page.getByRole("button", { name: "Analyser" }).click();
+  await (await openLinkField(page)).fill(job.url);
+  await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Ouvrir Review" }).click();
   const waiting = page.getByTestId("waiting-page");
   await expect(waiting.getByRole("heading", { name: job.title })).toBeVisible();
@@ -223,7 +376,7 @@ test("the first playlist opens Review while preparing and keeps long cards reada
   await expect(reading.locator(".context-panel section").first().locator("li:visible")).toHaveText(video.points);
   await expect(source).toBeInViewport();
   await expect(card.locator(".duration")).toHaveCount(0);
-  await expect(open.locator("svg")).toHaveCount(1);
+  await expect(open.locator("svg")).toHaveCount(0);
   await expect(open).toHaveCSS("font-family", /Geist Variable/);
   const action = reading.getByText(video.actions[0]);
   if (testInfo.project.name === "mobile") {
@@ -313,28 +466,26 @@ test("the Review experiment can return to the legacy desktop composition without
   await page.goto("/?reviewLayout=legacy");
   await expect(page.getByTestId("review-page")).toHaveAttribute("data-review-layout", "legacy");
   await expect(page.locator(".page-progress > span")).toHaveText(/^\d+ sur \d+$/);
-  await expect(page.locator(".page-progress strong")).toHaveText(/^\d+%$/);
+  await expect(page.locator(".page-progress")).not.toContainText("%");
   const panelSurface = await page.locator(".context-panel section").first().evaluate((panel) => {
     const style = getComputedStyle(panel);
     return { background: style.backgroundImage, shadow: style.boxShadow };
   });
-  expect(panelSurface.background).toContain("linear-gradient");
-  expect(panelSurface.shadow).not.toBe("none");
+  expect(panelSurface.background).toBe("none");
+  expect(panelSurface.shadow).toBe("none");
 });
 
 test("secondary screens preserve their geometry while History uses a flat document surface", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "The shared desktop material system is covered once.");
   await page.getByRole("button", { name: "Summariz, accueil", exact: true }).click();
-  const analyze = page.getByRole("button", { name: "Analyser" });
-  await expect(analyze).toHaveCSS("background-color", "rgb(9, 105, 218)");
-  await expect(analyze).toHaveCSS("border-radius", "10px");
-  await expect(page.locator(".source-input-wrap")).toHaveCSS("border-radius", "8px");
-  await expect(page.getByRole("region", { name: "Aperçu d’une fiche" })).toHaveCSS("border-radius", "12px");
+  await (await openLinkField(page)).fill("https://www.youtube.com/watch?v=Io8ctiLGjbs");
+  await expect(page.getByRole("button", { name: "Lancer l’analyse" }).locator("span")).toHaveCSS("background-image", /linear-gradient/);
+  await expect(page.getByRole("region", { name: "Regarde moins. Retiens plus." })).toHaveCSS("border-radius", "20px");
 
-  await page.getByRole("button", { name: "Clés API" }).click();
+  await openFromMenu(page, "Clés API");
   const dialog = page.getByRole("dialog", { name: "Clés API" });
-  await expect(dialog).toHaveCSS("border-radius", "12px");
-  await expect(dialog).toHaveCSS("backdrop-filter", /blur\(30px\)/);
+  await expect(dialog).toHaveCSS("border-radius", "20px");
+  await expect(dialog).toHaveCSS("backdrop-filter", "none");
   const keyFieldHeights = await dialog.locator(".api-key-field").evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().height));
   expect(keyFieldHeights).toHaveLength(3);
   expect(Math.max(...keyFieldHeights) - Math.min(...keyFieldHeights)).toBeLessThan(1);
@@ -344,34 +495,23 @@ test("secondary screens preserve their geometry while History uses a flat docume
     const style = getComputedStyle(callout);
     return { background: style.backgroundImage, shadow: style.boxShadow };
   });
-  expect(calloutMaterial.background).toContain("radial-gradient");
-  expect(calloutMaterial.background).toContain("linear-gradient");
-  expect(calloutMaterial.shadow).not.toBe("none");
+  expect(calloutMaterial.background).toBe("none");
+  expect(calloutMaterial.shadow).toBe("none");
   const closeButton = dialog.getByRole("button", { name: "Fermer" });
-  await expect(closeButton).toHaveCSS("border-radius", "6px");
-  await expect(closeButton).toHaveCSS("background-image", /linear-gradient/);
+  await expect(closeButton).toHaveCSS("border-radius", "12px");
+  await expect(closeButton).toHaveCSS("background-image", "none");
   const apiCardStyle = await dialog.locator(".api-key-field").first().evaluate((card) => {
     const style = getComputedStyle(card);
     return { background: style.backgroundImage, shadow: style.boxShadow };
   });
-  expect(apiCardStyle.background).toContain("radial-gradient");
-  expect(apiCardStyle.background).toContain("linear-gradient");
-  expect(apiCardStyle.shadow).not.toBe("none");
+  expect(apiCardStyle.background).toBe("none");
+  expect(apiCardStyle.shadow).toBe("none");
   await closeButton.click();
-  await page.getByRole("button", { name: "History" }).first().click();
-  const historyCardStyle = await page.locator(".history-table").evaluate((card) => {
-    const style = getComputedStyle(card);
-    return {
-      background: style.backgroundImage,
-      backgroundColor: style.backgroundColor,
-      borderRadius: style.borderRadius,
-      shadow: style.boxShadow,
-    };
-  });
-  expect(historyCardStyle.background).toBe("none");
-  expect(historyCardStyle.backgroundColor).toBe("rgb(255, 255, 255)");
-  expect(historyCardStyle.borderRadius).toBe("10px");
-  expect(historyCardStyle.shadow).not.toBe("none");
+  await openFromMenu(page, "History");
+  const active = page.locator(".history-active");
+  await expect(active).toHaveCSS("border-radius", "20px");
+  await expect(active).toHaveCSS("background-image", "none");
+  await expect(active).toHaveCSS("box-shadow", "none");
 });
 
 test("the export workflow preview exposes stable, responsive and measurable states", async ({ page }) => {
@@ -447,8 +587,8 @@ test("Review keeps the thumbnail and both sections aligned at target widths", as
       expect(thumbnail.width / thumbnail.height).toBeCloseTo(8 / 5, 2);
       expect(thumbnail.y).toBeGreaterThan(source.y + source.height);
       expect(title.y).toBeGreaterThan(thumbnail.y + thumbnail.height);
-      expect(actions.x).toBeGreaterThan(points.x + points.width);
-      expect(actions.y).toBeCloseTo(points.y, 0);
+      expect(actions.x).toBeCloseTo(points.x, 0);
+      expect(actions.y).toBeGreaterThan(points.y + points.height);
     }
     const layout = await page.evaluate(() => ({ viewport: window.innerWidth, scroll: document.documentElement.scrollWidth }));
     expect(layout.scroll, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(layout.viewport);
@@ -476,7 +616,7 @@ test("4:3 thumbnails keep their source resolution without an extra zoom", async 
 });
 
 test("API key settings explain Google's free keys at every viewport", async ({ page }) => {
-  await page.getByRole("button", { name: "Clés API" }).click();
+  await openFromMenu(page, "Clés API");
   const dialog = page.getByRole("dialog", { name: "Clés API" });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("Gemini est le fournisseur actif");
@@ -494,22 +634,21 @@ test("API key settings explain Google's free keys at every viewport", async ({ p
 
 test("video analysis preference survives reload and applies to new jobs", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "The shared setting and job API are covered once.");
-  const settings = page.getByRole("button", { name: "Clés API", exact: true });
-  await settings.click();
+  await openFromMenu(page, "Clés API");
   const dialog = page.getByRole("dialog", { name: "Clés API" });
   const mode = dialog.getByLabel("Analyse visuelle", { exact: true });
   await expect(mode).toHaveValue("auto");
   await mode.selectOption("always");
   await page.reload();
-  await settings.click();
+  await openFromMenu(page, "Clés API");
   await expect(mode).toHaveValue("always");
   await mode.selectOption("off");
   await dialog.getByRole("button", { name: "Fermer", exact: true }).click();
   await page.getByRole("button", { name: "Summariz, accueil" }).click();
   await expect(page.getByLabel(/Nom du youtubeur ou invité/)).toHaveCount(0);
-  await page.getByLabel("URL YouTube").fill("https://www.youtube.com/watch?v=modeVideo01");
+  await (await openLinkField(page)).fill("https://www.youtube.com/watch?v=modeVideo01");
   const request = page.waitForRequest((entry) => new URL(entry.url()).pathname === "/api/youtube/jobs" && entry.method() === "POST");
-  await page.getByRole("button", { name: "Analyser", exact: true }).click();
+  await page.keyboard.press("Enter");
   expect((await request).postDataJSON()).toMatchObject({
     visualMode: "off",
     creatorName: "",
@@ -521,7 +660,7 @@ test("API keys are saved server-side without being returned to the browser", asy
   test.skip(testInfo.project.name !== "desktop", "The local secret adapter is covered once on desktop.");
   const summaryKey = "test-summary-key-1234567890";
   const deepDiveKey = "test-deep-dive-key-1234567890";
-  await page.getByRole("button", { name: "Clés API" }).click();
+  await openFromMenu(page, "Clés API");
   const dialog = page.getByRole("dialog", { name: "Clés API" });
   const summarySave = page.waitForRequest((request) => request.url().endsWith("/api/settings/api-keys")
     && request.method() === "POST"
@@ -574,7 +713,7 @@ test("API key replacement and removal synchronize automatically", async ({ page 
     await route.fulfill({ contentType: "application/json", body: JSON.stringify({ configured, storage: "memory", legacyEnvironment: false }) });
   });
 
-  await page.getByRole("button", { name: "Clés API" }).click();
+  await openFromMenu(page, "Clés API");
   const dialog = page.getByRole("dialog", { name: "Clés API" });
   const summary = dialog.getByLabel("Résumés vidéo");
   await summary.fill("replacement-summary-key-1234567890");
@@ -597,12 +736,12 @@ test("keep, Undo and keyboard shortcuts share the same decision flow", async ({ 
   await keepButton.click();
   await expect(card).toContainText("Carte de démonstration 2");
   await expect(page.getByText("2 sur 3")).toBeVisible();
-  await page.getByRole("button", { name: /Annuler/ }).click();
+  await page.getByRole("button", { name: "Revenir", exact: true }).click();
   await expect(card).toContainText("Carte de démonstration 1");
   const discardButton = page.getByRole("button", { name: "Écarter", exact: true });
   await discardButton.click();
   await expect(card).toContainText("Carte de démonstration 2");
-  await page.getByRole("button", { name: /Annuler/ }).click();
+  await page.getByRole("button", { name: "Revenir", exact: true }).click();
   await expect(card).toContainText("Carte de démonstration 1");
   await page.keyboard.press("ArrowLeft");
   await expect(card).toContainText("Carte de démonstration 2");
@@ -620,20 +759,20 @@ test("horizontal drag keeps or discards without opening the detail", async ({ pa
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.45, { steps: 8 });
   await expect.poll(() => page.getByTestId("keep-swipe-layer").evaluate((element) => Number(getComputedStyle(element).opacity))).toBeGreaterThan(0.2);
-  await expect(page.getByTestId("keep-swipe-layer")).toHaveCSS("background-image", /rgba\(0, 0, 0, 0\.9\).*rgba\(41, 194, 101, 0\.92\)/);
+  await expect(page.getByTestId("keep-swipe-layer")).toHaveCSS("background-image", /rgb\(0, 132, 255\)\)$/);
   await expect.poll(() => page.getByTestId("discard-swipe-layer").evaluate((element) => Number(getComputedStyle(element).opacity))).toBeLessThan(0.05);
   await page.mouse.up();
   await expect(card).toContainText("Carte de démonstration 2");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  await page.getByRole("button", { name: /Annuler/ }).click();
+  await page.getByRole("button", { name: "Revenir", exact: true }).click();
   await expect(card).toContainText("Carte de démonstration 1");
   const restoredBox = await card.boundingBox();
   await page.mouse.move(restoredBox.x + restoredBox.width * 0.65, restoredBox.y + restoredBox.height * 0.45);
   await page.mouse.down();
   await page.mouse.move(restoredBox.x + restoredBox.width * 0.2, restoredBox.y + restoredBox.height * 0.45, { steps: 8 });
   await expect.poll(() => page.getByTestId("discard-swipe-layer").evaluate((element) => Number(getComputedStyle(element).opacity))).toBeGreaterThan(0.2);
-  await expect(page.getByTestId("discard-swipe-layer")).toHaveCSS("background-image", /rgba\(0, 0, 0, 0\.9\).*rgba\(232, 65, 84, 0\.92\)/);
+  await expect(page.getByTestId("discard-swipe-layer")).toHaveCSS("background-image", /rgb\(148, 0, 153\)\)$/);
   await expect.poll(() => page.getByTestId("keep-swipe-layer").evaluate((element) => Number(getComputedStyle(element).opacity))).toBeLessThan(0.05);
   await page.mouse.up();
   await expect(card).toContainText("Carte de démonstration 2");
@@ -667,7 +806,7 @@ test("arrow keys use the rotated ease-in-out exit inside the open sheet", async 
   await expect(dialog).toBeHidden();
   await expect(card).toContainText("Carte de démonstration 2");
 
-  await page.getByRole("button", { name: /Annuler/ }).click();
+  await page.getByRole("button", { name: "Revenir", exact: true }).click();
   await expect(card).toContainText("Carte de démonstration 1");
   await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press("Enter");
@@ -739,7 +878,7 @@ test("an intentional swipe in the open sheet keeps or discards and advances", as
   await expect(dialog).toBeHidden();
   await expect(card).toContainText("Carte de démonstration 2");
 
-  await page.getByRole("button", { name: /Annuler/ }).click();
+  await page.getByRole("button", { name: "Revenir", exact: true }).click();
   await expect(card).toContainText("Carte de démonstration 1");
   await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press("Enter");
@@ -839,7 +978,7 @@ test("swipe starts from summary text and Note controls across the whole open car
   await expect(dialog).toBeHidden();
   await expect(card).toContainText("Carte de démonstration 2");
 
-  await page.getByRole("button", { name: /Annuler/ }).click();
+  await page.getByRole("button", { name: "Revenir", exact: true }).click();
   await expect(card).toContainText("Carte de démonstration 1");
   await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press("Enter");
@@ -883,8 +1022,8 @@ test("detail dialog keeps a persistent note beside the long summary and transcri
   await expect(notePanel.getByRole("heading", { name: "Espace de travail" })).toHaveCSS("color", "rgb(24, 25, 27)");
   await expect(notePanel.getByText("Note & IA", { exact: true })).toHaveCount(0);
   await expect(notePanel.getByText("Conversation IA", { exact: true })).toHaveCount(0);
-  await expect(notePanel.locator(".conversation-empty .gemini-brand-icon")).toBeVisible();
-  await expect(notePanel.getByRole("button", { name: /Gemini/ }).locator(".gemini-brand-icon")).toBeVisible();
+  await expect(notePanel.getByText(/Pose une question sur le résumé/)).toHaveCount(0);
+  await expect(notePanel.getByRole("button", { name: /Gemini/ }).locator("svg")).toHaveCount(0);
   await expect(notePanel.getByRole("button", { name: "Copier et ouvrir ChatGPT" })).toBeInViewport();
   await page.getByRole("textbox", { name: "Note personnelle" }).fill("Note persistante pour cette vidéo");
   await expect(notePanel.getByText("Enregistré automatiquement", { exact: true })).toHaveCount(0);
@@ -1009,10 +1148,10 @@ test("the Summariz logo opens Home and the form and History remain usable", asyn
   await expect(page.getByRole("button", { name: "Home", exact: true })).toHaveCount(0);
   await homeBrand.click();
   await expect(homeBrand).toHaveAttribute("aria-current", "page");
-  await page.getByLabel("URL YouTube").fill("https://youtube.com/playlist?list=demo");
-  await page.getByRole("button", { name: "Analyser" }).click();
+  await (await openLinkField(page)).fill("https://youtube.com/playlist?list=demo");
+  await page.keyboard.press("Enter");
   await expect(page.getByText("Playlist prête")).toBeVisible();
-  await page.getByRole("button", { name: "History" }).first().click();
+  await openFromMenu(page, "History");
   await expect(page.getByTestId("history-page")).toBeVisible();
   await homeBrand.focus();
   await homeBrand.press("Enter");
@@ -1025,9 +1164,8 @@ test("browser Back and Forward restore pages and preserve Review progress", asyn
   const home = page.getByTestId("home-page");
   const field = home.getByRole("textbox", { name: "URL YouTube" });
   const draft = "https://www.youtube.com/watch?v=review-history";
-  await field.fill(draft);
-  const review = page.getByRole("button", { name: "Review", exact: true });
-  await review.click();
+  await (await openLinkField(page)).fill(draft);
+  await openFromMenu(page, "Review");
   await expect(page).toHaveURL(/\/\?reviewLayout=legacy$/);
   await expect(page.getByTestId("review-page")).toHaveAttribute("data-review-layout", "legacy");
 
@@ -1039,7 +1177,7 @@ test("browser Back and Forward restore pages and preserve Review progress", asyn
   expect(backShortcutAllowed).toBe(true);
   await page.getByRole("button", { name: "Garder", exact: true }).click();
   await expect(cardTitle).toHaveText("Carte de démonstration 2");
-  await review.click();
+  await openFromMenu(page, "Review");
   await page.getByRole("button", { name: "Ouvrir la fiche", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
 
@@ -1048,19 +1186,18 @@ test("browser Back and Forward restore pages and preserve Review progress", asyn
   await expect(field).toHaveValue(draft);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.goForward();
-  await expect(review).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("review-page")).toBeVisible();
   await expect(cardTitle).toHaveText("Carte de démonstration 2");
-  await expect(page.getByRole("button", { name: "Annuler", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Revenir", exact: true })).toBeEnabled();
 
-  const history = page.getByRole("button", { name: "History", exact: true });
-  await history.click();
+  await openFromMenu(page, "History");
   await expect(page.getByTestId("history-page")).toBeVisible();
-  await review.click();
+  await openFromMenu(page, "Review");
   await expect(cardTitle).toHaveText("Carte de démonstration 2");
   await page.goBack();
   await expect(page.getByTestId("history-page")).toBeVisible();
   await page.reload();
-  await expect(history).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("history-page")).toBeVisible();
 });
 
 test("Home keeps Yusufa Sey as the example and opens the analyzed video in Review", async ({ page }) => {
@@ -1078,8 +1215,8 @@ test("Home keeps Yusufa Sey as the example and opens the analyzed video in Revie
       expect(mediaBox.width).toBeCloseTo(contentBox.width, 0);
       expect(mediaBox.width / mediaBox.height).toBeCloseTo(8 / 5, 2);
       expect(contentBox.y).toBeGreaterThan(mediaBox.y + mediaBox.height);
-      expect(actions.x).toBeGreaterThan(points.x + points.width);
-      expect(actions.y).toBeCloseTo(points.y, 0);
+      expect(actions.x).toBeCloseTo(points.x, 0);
+      expect(actions.y).toBeGreaterThan(points.y + points.height);
       return;
     }
     expect(mediaBox.x + mediaBox.width).toBeLessThan(contentBox.x);
@@ -1122,13 +1259,12 @@ test("Home keeps Yusufa Sey as the example and opens the analyzed video in Revie
   await page.getByRole("button", { name: "Summariz, accueil", exact: true }).click();
   const homeUrl = page.url();
   const home = page.getByTestId("home-page");
-  const preview = home.getByRole("region", { name: "Aperçu d’une fiche" });
+  const preview = home.getByRole("region", { name: "Regarde moins. Retiens plus." });
   const field = home.getByRole("textbox", { name: "URL YouTube" });
-  const analyze = home.getByRole("button", { name: "Analyser" });
   const exampleTitle = "If I Wanted to Pitch INVESTORS, I'd Do This";
-  await expect(field).toHaveValue("");
+  await expect(home.getByLabel("URL YouTube")).toHaveValue("");
   await expect(preview.getByRole("heading", { name: exampleTitle })).toBeVisible();
-  await expect(preview.getByRole("link", { name: "Yusufa Sey sur YouTube" })).toHaveAttribute("href", "https://www.youtube.com/watch?v=Io8ctiLGjbs");
+  await expect(preview.getByRole("link", { name: `Regarder ${exampleTitle} sur YouTube` })).toHaveAttribute("href", "https://www.youtube.com/watch?v=Io8ctiLGjbs");
   const exampleImage = preview.getByRole("img", { name: `Miniature YouTube de ${exampleTitle}` });
   await expect(exampleImage).toBeVisible();
   await expect.poll(() => exampleImage.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
@@ -1139,26 +1275,33 @@ test("Home keeps Yusufa Sey as the example and opens the analyzed video in Revie
     home.locator(".home-intro").boundingBox(),
     preview.boundingBox(),
   ]);
-  expect(previewBox.y).toBeGreaterThan(introBox.y + introBox.height);
+  expect(previewBox.y - introBox.y - introBox.height).toBeGreaterThanOrEqual(96);
 
-  await analyze.click();
+  // Trois niveaux de titre bien distincts, et l'exemple posé sur sa propre carte.
+  const [pageTitle, exampleHeading, videoTitle] = await Promise.all([1, 2, 3].map((level) =>
+    home.getByRole("heading", { level }).evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize))));
+  expect(pageTitle).toBeGreaterThan(exampleHeading * 1.05);
+  expect(exampleHeading).toBeGreaterThan(videoTitle * 1.25);
+  await expect(preview.locator(".home-preview-layout")).toHaveCSS("background-color", "rgb(245, 245, 247)");
+
+  await (await openLinkField(page)).press("Enter");
   const alert = home.getByRole("alert");
   await expect(alert).toHaveText("Colle un lien YouTube pour lancer l’analyse.");
   await expect(field).toBeFocused();
   await expect(field).toHaveAttribute("aria-invalid", "true");
-  await expect(home.locator(".source-input-wrap")).toHaveCSS("outline-width", "2px");
+  await expect(home.locator(".link-field")).toHaveCSS("outline-width", "2px");
 
   await field.fill("lien incomplet");
-  await analyze.click();
+  await field.press("Enter");
   await expect(alert).toContainText("Saisis une adresse complète");
   await field.fill(video.url);
   await expect(alert).toHaveCount(0);
-  await analyze.click();
+  await field.press("Enter");
 
   await expect(page).toHaveURL(homeUrl);
   await expect(home.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(home.getByText("Fiche prête", { exact: true })).toBeVisible();
-  await expect(preview.getByRole("heading", { level: 2 })).toHaveText(exampleTitle);
+  await expect(preview.getByRole("heading", { level: 3 })).toHaveText(exampleTitle);
   await expect(exampleImage).toBeVisible();
   await expect(preview.getByRole("button")).toHaveCount(0);
 
@@ -1173,7 +1316,7 @@ test("Home keeps Yusufa Sey as the example and opens the analyzed video in Revie
   await expect(exampleImage).toBeVisible();
   await page.reload();
   await expect(home.getByText("Fiche prête", { exact: true })).toBeVisible();
-  await expect(preview.getByRole("heading", { level: 2 })).toHaveText(exampleTitle);
+  await expect(preview.getByRole("heading", { level: 3 })).toHaveText(exampleTitle);
   await expect(exampleImage).toBeVisible();
 });
 
@@ -1185,8 +1328,8 @@ test("a different playlist starts a fresh review after the previous one is archi
   await page.reload();
   await expect(page.getByRole("heading", { name: "Playlist archivée" })).toBeVisible();
   await page.getByRole("button", { name: "Nouvelle source" }).click();
-  await page.getByLabel("URL YouTube").fill("https://youtube.com/playlist?list=another-playlist");
-  await page.getByRole("button", { name: "Analyser" }).click();
+  await (await openLinkField(page)).fill("https://youtube.com/playlist?list=another-playlist");
+  await page.keyboard.press("Enter");
   await expect(page.getByText("Playlist prête")).toBeVisible();
   await page.getByRole("button", { name: "Ouvrir Review" }).click();
   await expect(page.getByTestId("active-review-card")).toContainText("Carte de démonstration 1");
@@ -1263,7 +1406,7 @@ test("the latest unfinished playlist restores its exact card, notes and decision
 });
 
 test("History opens the active session without offering destructive deletion", async ({ page }) => {
-  await page.getByRole("button", { name: "History" }).first().click();
+  await openFromMenu(page, "History");
   await page.getByRole("button", { name: /Consulter Playlist 32/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Session active");
@@ -1295,7 +1438,7 @@ test("History keeps only the 30 newest receipts", async ({ page }) => {
     localStorage.setItem("fluid-knowledge-history", JSON.stringify(receipts));
   });
   await page.reload();
-  await page.getByRole("button", { name: "History" }).first().click();
+  await openFromMenu(page, "History");
 
   await expect(page.getByLabel("30 reçus sur 30 maximum")).toBeVisible();
   await expect(page.getByRole("button", { name: "Consulter Playlist archivée 31" })).toBeVisible();
@@ -1327,7 +1470,7 @@ test("clearing History removes only local receipts", async ({ page }) => {
     localStorage.setItem("fluid-knowledge-history", JSON.stringify([receipt(2), receipt(1)]));
   });
   await page.reload();
-  await page.getByRole("button", { name: "History" }).first().click();
+  await openFromMenu(page, "History");
   await page.getByRole("button", { name: "Modifier" }).click();
   await page.getByRole("button", { name: "Tout vider" }).click();
 
@@ -1336,9 +1479,33 @@ test("clearing History removes only local receipts", async ({ page }) => {
   await confirmation.getByRole("button", { name: "Vider History" }).click();
 
   await expect(page.getByText("Aucun export terminé")).toBeVisible();
-  await expect(page.getByText("Session active")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reprendre Review" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("fluid-knowledge-history") || "[]"))).toEqual([]);
   expect(destructiveRequests).toEqual([]);
+});
+
+test("History groups receipts by day, then by month", async ({ page }) => {
+  await page.evaluate(() => {
+    const now = new Date();
+    const receipt = (id, date) => ({
+      id, jobId: "playlist-32", sourceTitle: `Source ${id}`, finishedAt: date.toISOString(), videoCount: 12, keptCount: 5,
+      discardedCount: 7, failedCount: id === "ancienne" ? 2 : 0, finalStatus: "Terminé", exportStatus: "Téléchargement lancé",
+      destination: "PDF propre", decisions: [], active: false,
+    });
+    localStorage.setItem("fluid-knowledge-history", JSON.stringify([
+      receipt("du jour", now),
+      receipt("de la veille", new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12)),
+      receipt("ancienne", new Date(2025, 2, 9, 12)),
+    ]));
+  });
+  await page.reload();
+  await openFromMenu(page, "History");
+  await expect(page.getByTestId("history-page").getByRole("heading", { level: 2 })).toHaveText(["Aujourd’hui", "Hier", "Mars 2025"]);
+  const old = page.getByRole("region", { name: "Mars 2025" });
+  await expect(old).toContainText("5 gardées sur 12 · 2 en échec · PDF propre");
+  await expect(old).toContainText("9 mars");
+  await old.getByRole("button", { name: "Consulter Source ancienne" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Source ancienne");
 });
 
 test("History supports selection and one-click receipt removal", async ({ page }) => {
@@ -1368,7 +1535,7 @@ test("History supports selection and one-click receipt removal", async ({ page }
     localStorage.setItem("fluid-knowledge-history", JSON.stringify([receipt(2), receipt(1)]));
   });
   await page.reload();
-  await page.getByRole("button", { name: "History" }).first().click();
+  await openFromMenu(page, "History");
 
   await page.getByRole("button", { name: "Modifier" }).click();
   await page.getByRole("button", { name: "Sélectionner Reçu modifiable 2" }).click();

@@ -2,6 +2,35 @@
 
 ## Project-specific decisions
 
+- The 2026-12-31 redesign request ("plus premium, plus Apple, moins IA, plus épuré") supersedes the
+  Liquid Glass passes, the pearl ribbon background, the desktop navigation rail and the decorative
+  icons described below. Use a plain white page, one light grey (`--raised`) for fields and cards,
+  and no gradient, blur or shadow on resting surfaces, buttons aside. No visible separator line: spacing and heading
+  sizes alone tell the sections apart. Only dialogs and menus cast a shadow; nothing
+  blurs at rest. The current choice
+  carries the logo's gradient (`--action`, #0084ff to #940099). Action buttons have
+  relief (light top, true hue at the word, darker base, shadow in their own
+  colour), are black on white and take their colour at once on hover or
+  press, with no colour transition or sweep and no edge once filled (`styles/buttons.css`). Only one
+  decision button is lit: `Garder` is blue by default and goes out while `Écarter`, edged in violet,
+  is aimed at. Blue is also kept for links and focus.
+  Keep is blue and discard is violet, on the buttons and on the swipe tint (2027-01-01). Buttons are as
+  wide as their word, never stretched. `src/components/SlideSelector.tsx` serves the menu (Accueil,
+  Review, History) and the tabs of a sheet: a coloured square springs from word to word; never a burger.
+  `Clés API` sits at the menu's right, as an icon on phones. The link field rests as a capsule with
+  its phrase and opens on both sides (`LinkField.tsx`); Enter or the coloured magnifier starts the
+  analysis, there is no `Analyser` button. The text side of a Review card has a random
+  backdrop of melted colours with parallax, in a different mood from the previous card
+  (`CardBackdrop.tsx`); the thumbnail side stays plain. It is the one exception to plain surfaces: its text must stay above 4.5:1.
+  `Revenir` is always visible and climbs back card by card. The user removed `Importer une vidéo` from Home on
+  2026-12-31; the import API still exists. The example's thumbnail opens its video, with no play badge.
+  History lists receipts by day then month, without table head, chips or icon tiles. Icons come only
+  from `src/components/icons.tsx` (Iconoir) and are never mixed with another family, brands aside.
+  `À retenir` and `Actions possibles` carry no icon, and Gemini's mark appears only on its
+  replies and Clés API. Interface text is never smaller than 12px. Radii are 20px for
+  windows, 16px for cards and buttons, 14px for panels, 12px for controls (user, 2027-01-01).
+  Geist, the logo, gestures and every behaviour below still apply. This direction awaits the user's
+  visual validation.
 - The user selected **Fluid Knowledge** as the visual direction on 2026-11-06.
 - The latest radius decision supersedes earlier larger rounding: use 12px for windows, 10px for
   cards and major actions, 8px for panels, 6px for compact controls and 5px for nested controls.

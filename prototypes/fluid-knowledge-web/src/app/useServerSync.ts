@@ -17,7 +17,6 @@ export function useServerSync(session: SessionState) {
     setGeminiAvailable,
     setMaxiBrainAvailable,
     setSessionSaveState,
-    setVideoImportAvailable,
     videoIndex,
     videos,
   } = session;
@@ -60,7 +59,6 @@ export function useServerSync(session: SessionState) {
         if (!cancelled) {
           setMaxiBrainAvailable(Boolean(capabilities?.maxiBrainExport));
           setGeminiAvailable(Boolean(capabilities?.geminiDeepDive));
-          setVideoImportAvailable(Boolean(capabilities?.videoImport));
           setApiKeys({
             geminiSummary: Boolean(capabilities?.apiKeys?.geminiSummary),
             geminiSummaryBackup: Boolean(capabilities?.apiKeys?.geminiSummaryBackup),
@@ -72,7 +70,6 @@ export function useServerSync(session: SessionState) {
         if (!cancelled) {
           setMaxiBrainAvailable(false);
           setGeminiAvailable(false);
-          setVideoImportAvailable(false);
           setApiKeys({ geminiSummary: false, geminiSummaryBackup: false, geminiDeepDive: false });
         }
       });

@@ -1,11 +1,10 @@
 {
   "summariz": "Summariz",
   "summarizAccueil": "Summariz, accueil",
-  "apercuUneFiche": "Aperçu d’une fiche",
   "retenir": "À retenir",
   "actionsPossibles": "Actions possibles",
   "resumeUneVideoOuUne": "Résume une vidéo ou une playlist YouTube",
-  "retrouveLeResumeLesPoints": "Retrouve le résumé, les points clés et les actions possibles dans une fiche.",
+  "retrouveLeResumeLesPoints": "Colle un lien : Summariz parcourt la vidéo à ta place et te rend une carte claire, prête à lire.",
   "urlYoutube": "URL YouTube",
   "analyseSeLanceDepuisApp": "L’analyse se lance depuis l’app sur ton Mac.",
   "ouvrirReview": "Ouvrir Review",
@@ -13,8 +12,13 @@
   "traitementEnPause": "Traitement en pause",
   "lireLesCartes": "Lire les cartes",
   "cleDeSecours": "Clé de secours",
-  "importerUneVideo": "Importer une vidéo",
-  "srtVttOuTxt": "SRT, VTT ou TXT",
-  "analyserLeFichier": "Analyser le fichier",
-  "colleTonLienYoutube": "Colle ton lien YouTube"
+  "colleTonLienYoutube": "Colle ton lien YouTube",
+  "effacerLeLien": "Effacer le lien",
+  "regarder": "Regarder",
+  "surYoutube": "sur YouTube",
+  "ouvrirLeChamp": "Coller un lien YouTube",
+  "analyseEnCours": "Analyse en cours…",
+  "lancerAnalyse": "Lancer l’analyse",
+  "exempleTitre": "Regarde moins. Retiens plus.",
+  "exempleTexte": "Voici un exemple de carte : l’idée principale en une phrase, les points à retenir et les actions à tester. En un coup d’œil, tu sais si la vidéo mérite ton temps."
 }

@@ -12,7 +12,6 @@ interface ReviewWorkspaceProps {
   playlist: ReviewPlaylist;
   position: number;
   totalVideos: number;
-  progressPercent: number;
   memory: ReviewMemoryState;
   cardMotion: CardMotion;
   isDeciding: boolean;
@@ -24,10 +23,10 @@ interface ReviewWorkspaceProps {
 }
 
 export function ReviewWorkspace(props: ReviewWorkspaceProps) {
-  const { video, playlist, position, totalVideos, progressPercent, isDeciding } = props;
+  const { video, playlist, position, totalVideos, isDeciding } = props;
   return (
     <div className="review-page" data-testid="review-page" data-review-layout={REVIEW_LAYOUT_VARIANT}>
-      <ReviewHeading playlist={playlist} position={position} totalVideos={totalVideos} progressPercent={progressPercent} />
+      <ReviewHeading playlist={playlist} position={position} totalVideos={totalVideos} />
 
       <div className="review-layout">
         <section className="review-column" aria-label={text.column}>

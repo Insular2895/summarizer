@@ -1,6 +1,6 @@
 import type { ExportStatus } from "../export/export.types.ts";
 import { useEffect, useRef, useState } from "react";
-import { ChevronRightIcon } from "@radix-ui/react-icons";
+import { ChevronRightIcon } from "../../components/icons.tsx";
 import { Check } from "../../components/animate-ui/icons/check.tsx";
 import { Upload } from "../../components/animate-ui/icons/upload.tsx";
 import { getRemoteMaxiBrainExport, sendRemoteMaxiBrainExport } from "../../remote-analysis.js";
