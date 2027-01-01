@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { ExportState } from "../export/export.types.ts";
-import { ArchiveIcon, ArrowLeftIcon, CheckCircledIcon, ChevronRightIcon, DownloadIcon, ExclamationTriangleIcon, ReaderIcon, ReloadIcon } from "@radix-ui/react-icons";
+import { ArchiveIcon, ArrowLeftIcon, CheckCircledIcon, ChevronRightIcon, DownloadIcon, ExclamationTriangleIcon, ReaderIcon, ReloadIcon } from "../../components/icons.tsx";
 import { exportIsBusy } from "../export/portableExport.ts";
 import text from "./content/fr.json";
 

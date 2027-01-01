@@ -1,5 +1,5 @@
 import type { ApiKeyFlags } from "../session/session.types.ts";
-import { CheckIcon, LockClosedIcon, ReloadIcon } from "@radix-ui/react-icons";
+import { CheckIcon, LockClosedIcon, ReloadIcon } from "../../components/icons.tsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import text from "./content/fr.json";
 

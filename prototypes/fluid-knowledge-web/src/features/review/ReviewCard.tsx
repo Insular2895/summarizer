@@ -1,5 +1,5 @@
 import { useMemo, useRef, type MouseEvent as ReactMouseEvent } from "react";
-import { ChevronRightIcon, VideoIcon } from "@radix-ui/react-icons";
+import { VideoIcon } from "../../components/icons.tsx";
 import { motion } from "motion/react";
 import { SiYoutube } from "react-icons/si";
 import { VideoAnalysisStatus } from "../../components/video/VideoAnalysisStatus.tsx";
@@ -7,6 +7,7 @@ import { VideoThumbnail } from "../../components/video/VideoThumbnail.tsx";
 import type { Video } from "../../components/video/video.types.ts";
 import { extractSubcategories } from "../../summary-card.mjs";
 import { IS_LEGACY_REVIEW } from "./layoutVariant.ts";
+import { CardBackdrop } from "./CardBackdrop.tsx";
 import { ReviewContextPanel } from "./ReviewContextPanel.tsx";
 import { ReviewMemory } from "./ReviewMemory.tsx";
 import type { CardDragEnd, CardMotion, ReviewMemoryState } from "./review.types.ts";
@@ -101,13 +102,13 @@ export function ReviewCard({ video, memory, cardMotion, isDeciding, onDragEnd, o
       whileTap={reducedMotion ? undefined : { scale: 0.994 }}
       aria-label={`${video.title}. ${text.swipeHint}`}
     >
+      {IS_LEGACY_REVIEW ? null : <CardBackdrop cardMotion={cardMotion} />}
       {IS_LEGACY_REVIEW ? null : <div className="mobile-review-source"><SourceLine video={video} /></div>}
       <VideoThumbnail video={video} onOpen={openFromThumbnail} showDuration={false} />
       <div className="card-copy">
         <CardReading video={video} memory={memory} />
         <button className="detail-link" type="button" onClick={onOpenDetail}>
           {text.openDetail}
-          <ChevronRightIcon width="19" height="19" aria-hidden="true" />
         </button>
       </div>
       <SwipeTints cardMotion={cardMotion} />

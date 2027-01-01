@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { VideoIcon } from "@radix-ui/react-icons";
+import { VideoIcon } from "../icons.tsx";
 import type { Video } from "./video.types.ts";
 import text from "./content/fr.json";
 

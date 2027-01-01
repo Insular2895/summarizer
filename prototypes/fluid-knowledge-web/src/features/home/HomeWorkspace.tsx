@@ -1,9 +1,10 @@
 import type { FormEvent } from "react";
 import type { SourceJob } from "../session/session.types.ts";
-import { CheckIcon, ExclamationTriangleIcon, MagnifyingGlassIcon, ReloadIcon, UploadIcon } from "@radix-ui/react-icons";
+import { CheckIcon, ExclamationTriangleIcon, ReloadIcon } from "../../components/icons.tsx";
 import { useState } from "react";
 import { ANALYSIS_DISABLED } from "../../app/config.ts";
 import { HomePreview } from "./HomePreview.tsx";
+import { LinkField } from "./LinkField.tsx";
 import text from "./content/fr.json";
 
 interface HomeWorkspaceProps {
@@ -12,15 +13,14 @@ interface HomeWorkspaceProps {
   sourceState: string;
   sourceJob: SourceJob | null;
   sourceError: string;
-  onSubmit: (source: string | FormData, creatorName?: string) => Promise<void>;
+  onSubmit: (source: string, creatorName?: string) => Promise<void>;
   onReview: () => void;
   onOpenApiKeys: () => void;
-  importAvailable: boolean;
 }
 
 export function HomeWorkspace({
   sourceUrl, onSourceChange, sourceState, sourceJob, sourceError,
-  onSubmit, onReview, onOpenApiKeys, importAvailable,
+  onSubmit, onReview, onOpenApiKeys,
 }: HomeWorkspaceProps) {
   const [fieldError, setFieldError] = useState("");
   const readyCount = sourceJob?.cards?.length || 0;
@@ -47,15 +47,6 @@ export function HomeWorkspace({
     void onSubmit(sourceUrl.trim());
   }
 
-  function handleImport(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (sourceState === "processing") return;
-    const files = new FormData(event.currentTarget);
-    if (!(files.get("transcript") as File | null)?.size) files.delete("transcript");
-    setFieldError("");
-    void onSubmit(files);
-  }
-
   return (
     <div className="home-page" data-testid="home-page">
       <section className="home-intro" aria-labelledby="home-title">
@@ -63,31 +54,18 @@ export function HomeWorkspace({
         <p>{text.retrouveLeResumeLesPoints}</p>
 
         <form className="source-form" onSubmit={handleSubmit} noValidate>
-          <label htmlFor="source-url">{text.urlYoutube}</label>
-          <div className="source-controls">
-            <div className="source-input-wrap">
-              <MagnifyingGlassIcon width="20" height="20" aria-hidden="true" />
-              <input
-                id="source-url"
-                name="source-url"
-                type="url"
-                inputMode="url"
-                autoComplete="url"
-                required
-                value={sourceUrl}
-                aria-invalid={fieldError ? true : undefined}
-                aria-describedby={ANALYSIS_DISABLED ? "source-availability" : errorMessage ? "source-error" : undefined}
-                onChange={(event) => {
-                  setFieldError("");
-                  onSourceChange(event.target.value);
-                }}
-                placeholder={text.colleTonLienYoutube}
-              />
-            </div>
-            <button className="source-submit" type="submit" disabled={ANALYSIS_DISABLED || sourceState === "processing"} aria-busy={sourceState === "processing" || undefined}>
-              {sourceState === "processing" ? "Analyse en cours…" : "Analyser"}
-            </button>
-          </div>
+          <LinkField
+            value={sourceUrl}
+            onChange={(next) => {
+              setFieldError("");
+              onSourceChange(next);
+            }}
+            processing={sourceState === "processing"}
+            disabled={ANALYSIS_DISABLED}
+            invalid={Boolean(fieldError)}
+            keepOpen={Boolean(errorMessage)}
+            describedBy={ANALYSIS_DISABLED ? "source-availability" : errorMessage ? "source-error" : undefined}
+          />
           {ANALYSIS_DISABLED ? <p className="source-availability" id="source-availability">{text.analyseSeLanceDepuisApp}</p> : null}
           {errorMessage ? (
             <p className="form-error" id="source-error" role="alert">
@@ -137,18 +115,6 @@ export function HomeWorkspace({
             </div>
           ) : null}
         </form>
-        {importAvailable ? (
-          <details className="source-import">
-            <summary><UploadIcon aria-hidden="true" /> {text.importerUneVideo}</summary>
-            <form className="source-import-form" onSubmit={handleImport}>
-              <label htmlFor="video-import">Fichier vidéo <span>64 Mio maximum</span></label>
-              <input id="video-import" name="video" type="file" accept=".mp4,.mov,.m4v,.webm,.mkv" required />
-              <label htmlFor="video-transcript">Transcription <span>{text.srtVttOuTxt}</span></label>
-              <input id="video-transcript" name="transcript" type="file" accept=".srt,.vtt,.txt" />
-              <button className="primary-dialog-action" type="submit" disabled={sourceState === "processing"}>{text.analyserLeFichier}</button>
-            </form>
-          </details>
-        ) : null}
       </section>
 
       <HomePreview />

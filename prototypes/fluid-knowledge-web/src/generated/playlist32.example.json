@@ -29,10 +29,10 @@
     "points": [
       "Glissez à droite pour garder.",
       "Glissez à gauche pour écarter.",
-      "Annulez pour revenir sur la dernière décision."
+      "Revenez en arrière pour changer la dernière décision."
     ],
     "actions": [
-      "Tester une décision, puis utiliser Annuler pour vérifier la réversibilité."
+      "Tester une décision, puis utiliser Revenir pour vérifier la réversibilité."
     ],
     "fullSummary": "## Revue par cartes\n\nCette deuxième carte sert uniquement à tester le passage d'une décision à la suivante.\n\n## Données synthétiques\n\nSon titre, son résumé et son identifiant ne viennent d'aucune vidéo réelle.",
     "sourceFile": "src/generated/playlist32.example.json"

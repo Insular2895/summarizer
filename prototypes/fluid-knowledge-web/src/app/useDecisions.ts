@@ -65,20 +65,24 @@ export function useDecisions(session: SessionState) {
     setIsDeciding(false);
   }, [activeVideo, finalized, isDeciding, playlistProcessing, reducedMotion, reviewComplete, sessionHydrated, videoIndex, videos.length, x]);
 
+  // La dernière décision, sinon la carte d'avant : on peut remonter toute la pile, même après un rechargement.
+  const undoIndex = lastDecision?.index ?? videoIndex - 1;
+  const canUndo = undoIndex >= 0 && Boolean(videos[undoIndex]);
+
   const undo = useCallback(() => {
-    if (!lastDecision || isDeciding) return;
+    if (!canUndo || isDeciding) return;
     setDecisions((current) => {
       const next = [...current];
-      next[lastDecision.index] = null;
+      next[undoIndex] = null;
       return next;
     });
-    setVideoIndex(lastDecision.index);
-    setAnnouncement(`Décision annulée pour ${videos[lastDecision.index].title}`);
+    setVideoIndex(undoIndex);
+    setAnnouncement(`Décision annulée pour ${videos[undoIndex].title}`);
     setLastDecision(null);
     setExportState({ status: "idle", format: null, fileName: "", progress: null, message: "" });
     setPendingExportReceiptId(null);
     x.set(0);
-  }, [isDeciding, lastDecision, x]);
+  }, [canUndo, isDeciding, undoIndex, videos, x]);
 
   const handleDragEnd = useCallback<CardDragEnd>((event, info) => {
     if (event.type === "pointercancel" || Math.abs(info.offset.x) <= Math.abs(info.offset.y) * 1.25) {
@@ -94,6 +98,7 @@ export function useDecisions(session: SessionState) {
   return {
     returnCard,
     decide,
+    canUndo,
     undo,
     handleDragEnd,
   };

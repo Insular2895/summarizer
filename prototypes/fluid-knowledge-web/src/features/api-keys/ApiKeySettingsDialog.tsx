@@ -1,6 +1,6 @@
 import type { ApiKeyFlags, VisualMode } from "../session/session.types.ts";
-import { ExternalLinkIcon } from "@radix-ui/react-icons";
-import { CrossCircledIcon, ExclamationTriangleIcon, InfoCircledIcon, LockClosedIcon } from "@radix-ui/react-icons";
+import { ExternalLinkIcon } from "../../components/icons.tsx";
+import { CrossCircledIcon, ExclamationTriangleIcon, InfoCircledIcon, LockClosedIcon } from "../../components/icons.tsx";
 import { useCallback, useEffect, useState } from "react";
 import { SiGooglegemini } from "react-icons/si";
 import { ApiKeyField } from "./ApiKeyField.tsx";

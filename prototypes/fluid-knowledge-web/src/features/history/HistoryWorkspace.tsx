@@ -1,8 +1,8 @@
 import type { HistoryEntry } from "../session/session.types.ts";
-import { ArchiveIcon, CheckIcon, Cross1Icon, InfoCircledIcon, Pencil2Icon, TrashIcon } from "@radix-ui/react-icons";
 import { useEffect, useState } from "react";
 import { HISTORY_LIMIT } from "../../app/config.ts";
-import { HistoryTable } from "./HistoryTable.tsx";
+import { HistoryList } from "./HistoryList.tsx";
+import { groupHistory } from "./historyGroups.ts";
 import text from "./content/fr.json";
 
 interface HistoryWorkspaceProps {
@@ -12,6 +12,20 @@ interface HistoryWorkspaceProps {
   onReview: () => void;
   onClearHistory: () => void;
   onRemoveEntries: (ids: string[]) => void;
+}
+
+function ActiveSession({ entry, onOpen, onReview }: { entry: HistoryEntry; onOpen: (id: string) => void; onReview: () => void }) {
+  const remaining = entry.videoCount - entry.decisions.filter((item) => item.decision).length;
+  const progress = remaining ? `${remaining} fiche${remaining > 1 ? "s" : ""} à trier` : "Tout est trié";
+  return (
+    <section className="history-active" aria-label={text.enCours}>
+      <button className="history-active-main" type="button" onClick={() => onOpen(entry.id)} aria-label={`Consulter ${entry.sourceTitle}`}>
+        <strong>{entry.sourceTitle}</strong>
+        <span>{entry.finalStatus === "Review" ? progress : `${entry.finalStatus} · ${progress}`}</span>
+      </button>
+      <button className="solid-button" type="button" onClick={onReview} aria-label={text.reprendreReview}>{text.reprendre}</button>
+    </section>
+  );
 }
 
 export function HistoryWorkspace({ activeEntry, entries, onOpen, onReview, onClearHistory, onRemoveEntries }: HistoryWorkspaceProps) {
@@ -56,73 +70,48 @@ export function HistoryWorkspace({ activeEntry, entries, onOpen, onReview, onCle
 
   return (
     <div className="simple-page history-page" data-testid="history-page">
-      <header className="page-heading"><div><p className="eyebrow">{text.bibliothequeLocale}</p><h1>{text.history}</h1><p>{text.retrouveTesExportsRecentsEt}</p></div></header>
+      <header className="history-heading">
+        <h1>{text.history}</h1>
+        {entries.length ? <button className="quiet-button" type="button" onClick={toggleEditing} aria-pressed={editing}>{editing ? text.terminer : text.modifier}</button> : null}
+      </header>
 
-      {activeEntry ? (
-        <section className="history-section" aria-labelledby="active-history-title">
-          <div className="history-section-heading"><div><p className="eyebrow">{text.enCours}</p><h2 id="active-history-title">{text.sessionActive}</h2></div><button type="button" onClick={onReview}>{text.reprendreReview}</button></div>
-          <HistoryTable entries={[activeEntry]} onOpen={onOpen} />
-        </section>
+      {activeEntry ? <ActiveSession entry={activeEntry} onOpen={onOpen} onReview={onReview} /> : null}
+
+      {editing ? (
+        <div className="history-selection-bar" role="toolbar" aria-label={text.modifierHistory}>
+          <button className="quiet-button" type="button" onClick={toggleAll}>{selectedIds.length === entries.length ? "Tout désélectionner" : "Tout sélectionner"}</button>
+          {selectedIds.length ? <span>{selectedIds.length} sélectionné{selectedIds.length > 1 ? "s" : ""}</span> : null}
+          <button className="quiet-button danger" type="button" onClick={removeSelected} disabled={!selectedIds.length}>Retirer{selectedIds.length ? ` (${selectedIds.length})` : ""}</button>
+          <button className="quiet-button danger" type="button" onClick={() => setConfirmClear(true)}>{text.toutVider}</button>
+        </div>
+      ) : null}
+      {confirmClear ? (
+        <div className="history-clear-confirmation" role="alert">
+          <div>
+            <strong>{text.viderHistorySurCetAppareil}</strong>
+            <span>{text.lesContenusMaxiBrainPdf}</span>
+          </div>
+          <button className="quiet-button" type="button" onClick={() => setConfirmClear(false)}>{text.annuler}</button>
+          <button className="danger-button" type="button" onClick={clearHistory}>{text.viderHistory}</button>
+        </div>
       ) : null}
 
-      <section className="history-section history-library" aria-labelledby="finished-history-title">
-        <div className="history-section-heading">
-          <div>
-            <p className="eyebrow">{text.exportsConfirmes}</p>
-            <h2 id="finished-history-title">{text.termines}</h2>
-            <p className="history-retention-note">{text.les30RecusLesPlus}</p>
-          </div>
-          <div className="history-heading-actions">
-            <span className="history-count" aria-label={`${entries.length} reçus sur ${HISTORY_LIMIT} maximum`}>{entries.length} sur {HISTORY_LIMIT}</span>
-            {entries.length ? (
-              <button className="history-edit-button" type="button" onClick={toggleEditing} aria-pressed={editing}>
-                {editing ? <Cross1Icon aria-hidden="true" /> : <Pencil2Icon aria-hidden="true" />}
-                {editing ? "Terminer" : "Modifier"}
-              </button>
-            ) : null}
-          </div>
-        </div>
-        {editing ? (
-          <div className="history-selection-bar" role="toolbar" aria-label={text.modifierHistory}>
-            <button type="button" onClick={toggleAll}>
-              <CheckIcon aria-hidden="true" />
-              {selectedIds.length === entries.length ? "Tout désélectionner" : "Tout sélectionner"}
-            </button>
-            <span>{selectedIds.length ? `${selectedIds.length} sélectionné${selectedIds.length > 1 ? "s" : ""}` : "Sélectionne un ou plusieurs reçus"}</span>
-            <div>
-              <button className="history-remove-selected" type="button" onClick={removeSelected} disabled={!selectedIds.length}>
-                <TrashIcon aria-hidden="true" /> Retirer{selectedIds.length ? ` (${selectedIds.length})` : ""}
-              </button>
-              <button className="history-clear-all" type="button" onClick={() => setConfirmClear(true)}>{text.toutVider}</button>
-            </div>
-          </div>
-        ) : null}
-        {confirmClear ? (
-          <div className="history-clear-confirmation" role="alert">
-            <InfoCircledIcon aria-hidden="true" />
-            <div>
-              <strong>{text.viderHistorySurCetAppareil}</strong>
-              <span>{text.lesContenusMaxiBrainPdf}</span>
-            </div>
-            <div>
-              <button type="button" onClick={() => setConfirmClear(false)}>{text.annuler}</button>
-              <button className="danger-button" type="button" onClick={clearHistory}>{text.viderHistory}</button>
-            </div>
-          </div>
-        ) : null}
-        {entries.length > 0 ? (
-          <HistoryTable
-            entries={entries}
+      {groupHistory(entries).map((group) => (
+        <section className="history-group" key={`${group.label}-${group.entries[0].id}`} aria-label={group.label}>
+          <h2>{group.label}</h2>
+          <HistoryList
+            entries={group.entries}
             onOpen={onOpen}
             selecting={editing}
             selectedIds={selectedIds}
             onToggle={toggleEntry}
             onRemove={(entryId) => onRemoveEntries([entryId])}
           />
-        ) : (
-          <div className="history-empty"><ArchiveIcon width="26" height="26" aria-hidden="true" /><strong>{text.aucunExportTermine}</strong><span>{text.laPremiereEntreeApparaitraApres}</span></div>
-        )}
-      </section>
+        </section>
+      ))}
+      {entries.length
+        ? <p className="history-count" aria-label={`${entries.length} reçus sur ${HISTORY_LIMIT} maximum`}>{text.les30RecusLesPlus}</p>
+        : <div className="history-group"><h2>{text.aucunExportTermine}</h2><p>{text.laPremiereEntreeApparaitraApres}</p></div>}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { CheckCircledIcon, CrossCircledIcon, FileTextIcon } from "@radix-ui/react-icons";
+import { CheckCircledIcon, CrossCircledIcon, FileTextIcon } from "../../components/icons.tsx";
 import { SiGooglegemini } from "react-icons/si";
 import type { ReviewMemoryState } from "./review.types.ts";
 import text from "./content/fr.json";

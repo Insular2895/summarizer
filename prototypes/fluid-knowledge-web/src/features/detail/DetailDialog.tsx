@@ -1,8 +1,10 @@
 import { useDeepDive } from "./useDeepDive.ts";
+import { SiYoutube } from "react-icons/si";
+import { SlideSelector } from "../../components/SlideSelector.tsx";
 import { useDetailSwipe } from "./useDetailSwipe.ts";
 import type { CSSProperties, SyntheticEvent, UIEvent } from "react";
 import type { DetailDialogProps } from "./detail.types.ts";
-import { ChatBubbleIcon, Cross1Icon, ExternalLinkIcon } from "@radix-ui/react-icons";
+import { ChatBubbleIcon, Cross1Icon } from "../../components/icons.tsx";
 import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -10,6 +12,8 @@ import { renderEvidenceImage } from "../../components/video/EvidenceImage.tsx";
 import { remarkReadingSummary } from "../../reading-summary.mjs";
 import { NoteAssistantPanel } from "./NoteAssistantPanel.tsx";
 import labels from "./content/fr.json";
+
+const READING_TABS = [{ id: "summary", label: "Résumé complet" }, { id: "transcript", label: "Transcript" }];
 
 export function DetailDialog({
   video,
@@ -93,11 +97,13 @@ export function DetailDialog({
                   <Cross1Icon width="16" height="16" aria-hidden="true" />
                 </button>
               </header>
-              <div className="detail-tabs" role="tablist" aria-label={labels.contenuDeLaVideo}>
-                {[{ id: "summary", label: "Résumé complet" }, { id: "transcript", label: "Transcript" }].map((item) => (
-                  <button key={item.id} id={`reading-tab-${item.id}`} type="button" role="tab" aria-controls="reading-tabpanel" aria-selected={tab === item.id} onClick={() => setTab(item.id)}>{item.label}</button>
-                ))}
-              </div>
+              <SlideSelector
+                label={labels.contenuDeLaVideo}
+                items={READING_TABS}
+                value={tab}
+                onChange={setTab}
+                tabs={{ prefix: "reading-tab", panel: "reading-tabpanel" }}
+              />
               <div className="detail-content" id="reading-tabpanel" role="tabpanel" aria-labelledby={`reading-tab-${tab}`}>
                 {tab === "summary" ? (
                   <article
@@ -111,11 +117,10 @@ export function DetailDialog({
                 ) : null}
                 {tab === "transcript" ? (
                   <>
-                    <h3>{labels.transcript}</h3>
                     {video.local ? <p className="transcript-placeholder">{labels.laTranscriptionDeCetteVideo}</p> : (
                       <>
                         <p className="transcript-placeholder">{labels.extraitTextuelEstPasCharge}</p>
-                        <a className="youtube-link" href={video.url} target="_blank" rel="noreferrer"><ExternalLinkIcon aria-hidden="true" /> {labels.ouvrirLaVideoSource}</a>
+                        <a className="youtube-link" href={video.url} target="_blank" rel="noreferrer"><SiYoutube className="source-logo" aria-hidden="true" /> {labels.ouvrirLaVideoSource}</a>
                       </>
                     )}
                   </>

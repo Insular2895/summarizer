@@ -1,5 +1,5 @@
 import type { Playlist } from "../session/session.types.ts";
-import { ExclamationTriangleIcon, ReloadIcon } from "@radix-ui/react-icons";
+import { ExclamationTriangleIcon, ReloadIcon } from "../../components/icons.tsx";
 import { ReviewHeading } from "./ReviewHeading.tsx";
 import { REVIEW_LAYOUT_VARIANT } from "./layoutVariant.ts";
 import text from "./content/fr.json";

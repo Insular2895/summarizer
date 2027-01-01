@@ -1,10 +1,10 @@
 import type { Section } from "../features/session/session.types.ts";
-import { CardStackIcon, ClockIcon } from "@radix-ui/react-icons";
 import { REMOTE_PREVIEW } from "./config.ts";
 
-export const navigation: { id: Section; label: string; icon: typeof CardStackIcon }[] = [
-  { id: "review", label: "Review", icon: CardStackIcon },
-  { id: "history", label: "History", icon: ClockIcon },
+export const navigation: { id: Section; label: string }[] = [
+  { id: "home", label: "Accueil" },
+  { id: "review", label: "Review" },
+  { id: "history", label: "History" },
 ];
 
 export function sectionFromUrl(): Section {

@@ -1,7 +1,7 @@
 import type { FormEvent } from "react";
 import type { DeepDive, SaveState } from "../session/session.types.ts";
 import type { AiState } from "./detail.types.ts";
-import { CopyIcon, Cross1Icon, ExclamationTriangleIcon, OpenInNewWindowIcon, PlusIcon } from "@radix-ui/react-icons";
+import { CopyIcon, Cross1Icon, ExclamationTriangleIcon, PlusIcon } from "../../components/icons.tsx";
 import { useEffect, useRef } from "react";
 import { SiGooglegemini } from "react-icons/si";
 import ReactMarkdown from "react-markdown";
@@ -80,12 +80,6 @@ export function NoteAssistantPanel({
         ) : null}
 
         <div className="ai-conversation" role="log" aria-label={text.conversationAvecGemini} aria-live="polite">
-          {!selectedExcerpt && conversation.length === 0 && aiState.status !== "loading" ? (
-            <div className="conversation-empty">
-              <SiGooglegemini className="gemini-brand-icon" aria-hidden="true" />
-              <p>{text.poseUneQuestionSurLe}</p>
-            </div>
-          ) : null}
           {conversation.map((entry, index) => (
             <div className="chat-turn" key={`${entry.createdAt || index}-${index}`}>
               <div className="chat-message user-message"><span>{text.vous}</span><p>{entry.question}</p></div>
@@ -121,8 +115,8 @@ export function NoteAssistantPanel({
           placeholder={conversation.length ? "Pose une question complémentaire…" : "Ex. Quelles affirmations faut-il vérifier ?"}
         />
         <div className="ai-actions">
-          {geminiAvailable ? <button className="gemini-action" type="submit" disabled={aiState.status === "loading"}><SiGooglegemini className="gemini-brand-icon" aria-hidden="true" /> {aiState.status === "loading" ? "Analyse…" : geminiConfigured ? aiState.status === "error" ? "Réessayer" : "Envoyer à Gemini" : "Configurer Gemini"}</button> : null}
-          <button className="chatgpt-action" type="button" onClick={onOpenChatGpt}><OpenInNewWindowIcon aria-hidden="true" /> {text.copierEtOuvrirChatgpt}</button>
+          <button className="quiet-button chatgpt-action" type="button" onClick={onOpenChatGpt} aria-label={text.copierEtOuvrirChatgpt}>{text.ouvrirChatgpt}</button>
+          {geminiAvailable ? <button className="solid-button gemini-action" type="submit" disabled={aiState.status === "loading"}>{aiState.status === "loading" ? "Analyse…" : geminiConfigured ? aiState.status === "error" ? "Réessayer" : "Envoyer à Gemini" : "Configurer Gemini"}</button> : null}
         </div>
       </form>
     </aside>

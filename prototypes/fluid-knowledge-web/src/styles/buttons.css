@@ -1,0 +1,114 @@
+/*
+ * Boutons d'action, en relief : clair en haut, teinte franche au niveau du mot, plus sombre en bas, avec une ombre de leur couleur.
+ * Blancs et bordés au repos ; au survol, la couleur est là tout de suite, sans transition ni bord.
+ * Décision : un seul bouton allumé. Garder est bleu par défaut et s'éteint quand on vise Écarter.
+ */
+:is(
+  .solid-button,
+  .secondary-action,
+  .ready-state button,
+  .empty-selection button,
+  .history-primary-action,
+  .finalized-card button,
+  .dialog-actions .primary-dialog-action,
+  .export-workflow-actions .primary-workflow-action,
+  .decision-button
+) {
+  --fill: var(--action);
+  --lit-shadow: var(--relief-contact), 0 10px 20px -6px var(--glow, var(--glow-action));
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-action);
+  background: var(--relief-paper) border-box;
+  box-shadow: var(--relief-paper-shadow);
+  color: var(--ink);
+  font-weight: 600;
+  transition: none;
+}
+
+.keep-button.keep-button {
+  --fill: var(--decide-keep-hover);
+  --glow: var(--glow-keep);
+  border-color: transparent;
+  background: var(--relief-depth) border-box, var(--decide-keep) border-box;
+  box-shadow: var(--lit-shadow);
+  color: var(--surface);
+}
+
+.discard-button.discard-button {
+  --fill: var(--decide-discard);
+  --glow: var(--glow-discard);
+  border-color: var(--decide-discard);
+}
+
+.ai-actions .solid-button.gemini-action {
+  border: 2px solid transparent;
+  background: var(--relief-paper) padding-box, var(--action) border-box;
+}
+
+@media (hover: hover) {
+  :is(.ai-actions .solid-button.gemini-action, body *):is(
+    .solid-button,
+    .secondary-action,
+    .ready-state button,
+    .empty-selection button,
+    .history-primary-action,
+    .finalized-card button,
+    .dialog-actions .primary-dialog-action,
+    .export-workflow-actions .primary-workflow-action,
+    .decision-button
+  ):hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--relief-depth) border-box, var(--fill) border-box;
+    box-shadow: var(--lit-shadow);
+    color: var(--surface);
+  }
+}
+
+/* Au doigt, il n'y a pas de survol : la couleur répond à l'appui. */
+:is(.ai-actions .solid-button.gemini-action, body *):is(
+  .solid-button,
+  .secondary-action,
+  .ready-state button,
+  .empty-selection button,
+  .history-primary-action,
+  .finalized-card button,
+  .dialog-actions .primary-dialog-action,
+  .export-workflow-actions .primary-workflow-action,
+  .decision-button
+):active:not(:disabled) {
+  border-color: transparent;
+  background: var(--relief-depth) border-box, var(--fill) border-box;
+  box-shadow: var(--lit-shadow);
+  color: var(--surface);
+}
+
+/* Écarter visé : Garder s'éteint. Vaut aussi pendant l'envoi de la carte, pour que le bleu ne se rallume pas. */
+.decision-row:has(.discard-button:is(:hover, :active)) .keep-button.keep-button {
+  border-color: var(--decide-keep);
+  background: var(--relief-paper) border-box;
+  box-shadow: var(--relief-paper-shadow);
+  color: var(--ink);
+}
+
+.decision-row .discard-button.discard-button:is(:hover, :active) {
+  border-color: transparent;
+  background: var(--relief-depth) border-box, var(--fill) border-box;
+  box-shadow: var(--lit-shadow);
+  color: var(--surface);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(
+    .solid-button,
+    .secondary-action,
+    .ready-state button,
+    .empty-selection button,
+    .history-primary-action,
+    .finalized-card button,
+    .dialog-actions .primary-dialog-action,
+    .export-workflow-actions .primary-workflow-action,
+    .decision-button
+  ) {
+    transition: scale 340ms var(--spring);
+  }
+}

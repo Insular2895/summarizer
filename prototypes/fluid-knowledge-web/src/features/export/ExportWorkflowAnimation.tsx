@@ -1,6 +1,6 @@
 import type { ExportStatus } from "./export.types.ts";
 import { useEffect, useState } from "react";
-import { ReloadIcon } from "@radix-ui/react-icons";
+import { ReloadIcon } from "../../components/icons.tsx";
 import { motion, useReducedMotion } from "motion/react";
 import "../../styles/export-workflow.css";
 import text from "./content/fr.json";
